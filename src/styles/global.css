@@ -107,8 +107,10 @@ html.js [data-hero-bob],
 html.js [data-load-fade] {
   opacity: 0;
 }
+/* Photo starts as a dark, slightly desaturated silhouette */
 html.js [data-hero-photo] {
-  clip-path: inset(0 0 100% 0);
+  opacity: 0;
+  filter: brightness(0.15) saturate(0.6);
 }
 
 @media (prefers-reduced-motion: reduce) {

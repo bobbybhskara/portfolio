@@ -3,7 +3,10 @@ import { initMotion, lite, reducedMotion, hasFinePointer } from './motion';
 /**
  * Hero motion (Figma "03 Notes" › Page load · Hero, Hero · scroll and cursor).
  *
- * Load:   glow 0–900ms › BOB 200–1100ms › photo scan 500–1400ms ›
+ * Load:   glow 0–900ms › BOB 200–1100ms ›
+ *         photo fades in as a dark silhouette (opacity 400–1200ms), rising
+ *         24px 400–1600ms, and is "lit" (brightness 0.15→1, saturation
+ *         0.6→1) 600–2000ms ›
  *         tagline / Ask Bob / nav fade-up 16px, 80ms stagger, 1100–1600ms
  * Scroll: BOB 0.6×, photo 1×, glow 0.3×; BOB scales 1→0.9, fades to 30%
  * Cursor: glow follows ±30px; glow drifts on a 12s loop
@@ -23,7 +26,6 @@ export function initHero() {
   const bob = q('[data-hero-bob]');
   const bobScroll = q('[data-hero-bob-scroll]');
   const photo = q('[data-hero-photo]');
-  const scan = q('[data-hero-scan]');
   const nav = document.querySelector<HTMLElement>('[data-nav]');
 
   // Tagline, Ask Bob, then nav (in that order, per the motion notes)
@@ -34,13 +36,13 @@ export function initHero() {
 
   /* ---------- Page load ---------- */
   if (reducedMotion) {
-    gsap.set(photo, { clipPath: 'none' });
-    gsap.to([glowLoad, bob, ...fadeUps], { opacity: 1, duration: 0.15, ease: 'none' });
+    gsap.set(photo, { filter: 'none' });
+    gsap.to([glowLoad, bob, photo, ...fadeUps], { opacity: 1, duration: 0.15, ease: 'none' });
   } else {
     const tl = gsap.timeline({
       onComplete: () => {
-        gsap.set(bob, { clearProps: 'filter' });
-        gsap.set(photo, { clipPath: 'none' });
+        // Drop the filters so the photo and wordmark don't stay on filter layers
+        gsap.set([bob, photo], { filter: 'none' });
       },
     });
 
@@ -51,19 +53,18 @@ export function initHero() {
         { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.9 },
         0.2,
       )
+      // Photo: a dark silhouette fades in and rises, overlapping BOB…
+      // (opacity settles before the light comes up, so it reads as a solid
+      // dark shape rather than a see-through one over the white wordmark)
+      .fromTo(photo, { opacity: 0 }, { opacity: 1, duration: 0.8, ease: 'power2.out' }, 0.4)
+      .fromTo(photo, { y: 24 }, { y: 0, duration: 1.2, ease: 'power2.out' }, 0.4)
+      // …then gets "lit" as the glow behind it comes up, like stage lights
       .fromTo(
         photo,
-        { clipPath: 'inset(0% 0% 100% 0%)' },
-        { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.9, ease: 'power2.inOut' },
-        0.5,
+        { filter: 'brightness(0.15) saturate(0.6)' },
+        { filter: 'brightness(1) saturate(1)', duration: 1.4, ease: 'power2.inOut' },
+        0.6,
       )
-      .fromTo(
-        scan,
-        { top: '0%', opacity: 1 },
-        { top: '100%', duration: 0.9, ease: 'power2.inOut' },
-        0.5,
-      )
-      .to(scan, { opacity: 0, duration: 0.2, ease: 'none' }, 1.25)
       .fromTo(
         fadeUps,
         { opacity: 0, y: 16 },

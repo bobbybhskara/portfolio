@@ -27,7 +27,7 @@ import { hero, site } from '../data/content';
 
   <!-- Photo: in front of the wordmark, moves 1× with the page -->
   <div class="hero__photo">
-    <div class="hero__photo-clip" data-hero-photo>
+    <div class="hero__photo-inner" data-hero-photo>
       <Picture
         src={bobCutout}
         alt={hero.photoAlt}
@@ -39,7 +39,6 @@ import { hero, site } from '../data/content';
         class="hero__photo-img"
       />
     </div>
-    <span class="hero__scan" aria-hidden="true" data-hero-scan></span>
   </div>
 
   <div class="hero__fade" aria-hidden="true"></div>
@@ -186,31 +185,14 @@ import { hero, site } from '../data/content';
     z-index: 2;
     pointer-events: none;
   }
-  .hero__photo-clip {
+  .hero__photo-inner {
     position: absolute;
     inset: 0;
-    overflow: hidden;
+    will-change: transform, opacity;
   }
-  .hero__photo-clip :global(img) {
+  .hero__photo-inner :global(img) {
     width: 100%;
     height: auto;
-  }
-  .hero__scan {
-    position: absolute;
-    left: -4%;
-    right: -4%;
-    top: 0;
-    height: 2px;
-    margin-top: -1px;
-    opacity: 0;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      var(--accent-cyan) 20%,
-      var(--accent-cyan) 80%,
-      transparent
-    );
-    box-shadow: 0 0 18px 2px rgba(92, 225, 255, 0.55);
   }
 
   /* Bottom fade — Figma 29:32 */

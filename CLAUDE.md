@@ -94,7 +94,7 @@ Put all project, experience, and link content in one data file (e.g. `src/data/c
 
 ## Motion spec (from Figma page "03 Notes")
 Default easing power3.out. Respect `prefers-reduced-motion`: everything becomes instant or a 150 ms fade, no parallax/scrub.
-- **Page load (hero):** glow fades/scales in (0–900 ms) → "BOB" rises 40px with blur 12→0 (200–1100 ms) → photo scan reveal top to bottom with a thin cyan line (500–1400 ms) → tagline, Ask Bob, nav fade up 16px, stagger 80 ms (1100–1600 ms).
+- **Page load (hero):** glow fades/scales in (0–900 ms) → "BOB" rises 40px with blur 12→0 (200–1100 ms) → photo, overlapping BOB, starts as a dark silhouette (brightness 0.15, saturation 0.6) and fades in from opacity 0 (400–1200 ms) while rising 24px (400–1600 ms), power2.out → as the glow comes on, the photo gets "lit": brightness and saturation ease up to normal over 1.4 s (600–2000 ms, power2.inOut), like stage lights, so the light seems to come from the glow → tagline, Ask Bob, nav fade up 16px, stagger 80 ms (1100–1600 ms). Soft eases only: no lines, hard edges, or flashes. Reduced motion: everything is a 150 ms fade.
 - **Hero on scroll/cursor:** parallax (BOB 0.6×, photo 1×, glow 0.3×); BOB scales 1→0.9 and fades to 30% as the hero leaves; glow drifts slowly (12 s loop) and follows the cursor ±30px; nav pill gains a border after 80px scroll.
 - **Statement:** each word goes from dim + blur 6px to bright and sharp as it crosses the viewport center (scrubbed).
 - **Work cards:** enter rising 40px, stagger 100 ms; hover lifts 6px, brightens the glow, plays the muted clip; click expands into a detail view (can come later).
