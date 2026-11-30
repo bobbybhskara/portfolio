@@ -88,24 +88,37 @@ import { nav } from '../data/content';
     pointer-events: none;
   }
 
-  /* Soft fade behind the fixed nav once the page has scrolled, so the brand
-     and button stay legible over section content */
-  .nav::before {
+  /* Soft top backdrop once the page has scrolled, so content passing under
+     the nav doesn't collide with the brand, pill or button:
+     ::before  dark gradient, page background ~90% → transparent over 120px
+     ::after   light blur behind the nav area, faded out with a mask (no edge) */
+  .nav::before,
+  .nav::after {
     content: '';
     position: absolute;
     inset: 0 0 auto 0;
     height: 120px;
-    background: linear-gradient(
-      180deg,
-      rgba(5, 7, 13, 0.92) 0%,
-      rgba(5, 7, 13, 0.6) 55%,
-      rgba(5, 7, 13, 0) 100%
-    );
     opacity: 0;
-    transition: opacity 400ms var(--ease-out);
+    transition: opacity 500ms var(--ease-out);
     pointer-events: none;
   }
-  .nav.is-scrolled::before {
+  .nav::before {
+    background: linear-gradient(
+      180deg,
+      rgba(5, 7, 13, 0.9) 0%,
+      rgba(5, 7, 13, 0.72) 40%,
+      rgba(5, 7, 13, 0.3) 72%,
+      rgba(5, 7, 13, 0) 100%
+    );
+  }
+  .nav::after {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+  }
+  .nav.is-scrolled::before,
+  .nav.is-scrolled::after {
     opacity: 1;
   }
 

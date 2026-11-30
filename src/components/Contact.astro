@@ -1,5 +1,14 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import { contact } from '../data/content';
+
+// Hide links to local files that aren't there yet (e.g. /cv.pdf) instead of
+// linking to a 404. They show up automatically once the file is added.
+const isLocalFile = (href: string) => href.startsWith('/') && !href.startsWith('//');
+const links = contact.links.filter(
+  (l) => !isLocalFile(l.href) || fs.existsSync(path.join(process.cwd(), 'public', l.href)),
+);
 ---
 
 <section class="contact" id="contact" aria-labelledby="contact-title" data-section="contact">
@@ -25,7 +34,7 @@ import { contact } from '../data/content';
 
     <ul class="contact__links" role="list" data-reveal>
       {
-        contact.links.map((l) => (
+        links.map((l) => (
           <li class:list={{ 'contact__email-item': !l.external }}>
             <a
               class:list={['contact__link', { 'contact__link--email': !l.external }]}
@@ -55,7 +64,7 @@ import { contact } from '../data/content';
     /* clip sideways only, so the blurred glow fades out softly at the top */
     overflow-x: clip;
     isolation: isolate;
-    padding: 200px 0 160px;
+    padding: 136px 0 104px;
   }
 
   /* 900×520 glow at y 140, blur 200 */
@@ -130,7 +139,7 @@ import { contact } from '../data/content';
   /* Mobile — Figma 32:126 */
   @media (max-width: 767px) {
     .contact {
-      padding: 96px 0 64px;
+      padding: 64px 0 40px;
     }
     .contact__glow {
       top: 60px;

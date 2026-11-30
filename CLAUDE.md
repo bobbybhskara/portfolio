@@ -58,7 +58,7 @@ Type (Geist), desktop sizes; scale down on mobile as in Figma:
 | Body/S | 400 | 14px | 150% | 0 |
 | Label | 500 | 14px | 130% | 0 |
 
-Shape: cards radius 28px (24px mobile), pills fully rounded. Page margin 80px desktop, 24px mobile. Glow = blurred ellipses (blur 120–220px) in glow/deep and accent/cyan, used in Hero, Ask Bob, Contact, and behind card mockups. Exceptions: the warm orange glow at the base of the hero, and the ambient glows below.
+Shape: cards radius 28px (24px mobile), pills fully rounded. Page margin 80px desktop, 24px mobile. Section padding (top/bottom) was tightened by a third from the Figma frames: desktop Statement 136/136, Work 24/104, About 56/104, Ask 80/104, Motion 56/104, Contact 136/104; mobile Statement 64, Work 16/64, About/Ask/Motion 40/64, Contact 64/40. Glow = blurred ellipses (blur 120–220px) in glow/deep and accent/cyan, used in Hero, Ask Bob, Contact, and behind card mockups. Exceptions: the warm orange glow at the base of the hero, and the ambient glows below.
 
 Accent/orange is used sparingly: both "Contact Bob" buttons (dark text on orange), the dot in the Ask Bob inputs, the "Key decision" labels, and small section labels/kickers ("About", the Ask Bob kicker dot). Blue stays the main color.
 
@@ -71,7 +71,7 @@ Film grain: a subtle fixed noise overlay over the whole page (`public/images/gra
 - `src/assets/bob-about.jpg`: regular photo of Bob (1200×1800), About only. Full-bleed in the rounded About card at 2:3 (object-fit: cover), no glow inside the card, with a subtle dark gradient at the bottom (transparent → ~35% bg/base). Served as AVIF/WebP via `astro:assets`.
 - `public/images/grain.png`: tiled noise for the film-grain overlay.
 - `src/assets/projects/`: project screenshots `veto.png` (pre-cropped to the camera feed + truck; the full screen is too dense at card size), `nanem.png`, `ngebedah-dunia.png`, `ristek.png`, served as AVIF/WebP.
-- `public/clips/<slug>.mp4`: muted loops; `src/assets/clips/<slug>.jpg`: their posters (AVIF/WebP), for `ristek-company-profile`, `bikuntracker-spot`, `ristalk-bumper`. Posters and loops are dimmed to brightness 0.92.
+- `public/clips/<slug>.mp4`: muted loops; `src/assets/clips/<slug>.jpg`: their posters (AVIF/WebP), for `ristek-company-profile`, `bikuntracker-spot`, `ristalk-bumper`. Posters and loops are dimmed to brightness 0.92. The Company Profile loop is rotated to open on the bus-stop shot (its poster frame), so it doesn't start on the white chat screen.
 - `public/og.jpg`: 1200×630 share image, a capture of the hero (`/?still` renders the final hero frame without the load animation; captured with headless Chrome).
 - `public/favicon.svg`.
 - Only referenced files are kept: optimized images live in `src/assets/`, `public/` holds just the grain, the clip loops, the share image and the favicon.
@@ -107,12 +107,12 @@ Film grain: a subtle fixed noise overlay over the whole page (`public/images/gra
 Put all project, experience, and link content in one data file (e.g. `src/data/content.ts`) so it can be swapped without touching components.
 
 ## Placeholders
-- CV: link to `/cv.pdf` (file added later).
+- CV: the CV link is hidden until `public/cv.pdf` exists (Contact.astro checks at build time), so it never links to a 404.
 
 ## Motion spec (from Figma page "03 Notes")
 Default easing power3.out. Respect `prefers-reduced-motion`: everything becomes instant or a 150 ms fade, no parallax/scrub.
 - **Page load (hero):** starts once the full hero photo has decoded (`img.decode()`) and fonts are ready (`document.fonts.ready`), or after 1.2 s at most, with the blurred LQIP standing in until the full photo cross-fades over it; everything stays hidden in CSS until the start. Slow and soft: durations 1.2–1.8 s, movement 8–12px, power2.out / expo.out, nothing pops. Glow fades/scales in 0.92→1 (0–1.8 s) → faint "BOB" rises 12px with blur 8→0 (0.2–1.8 s) → light streaks and warm glow fade in (0.4–2.4 s) → photo, as a dark silhouette (brightness 0.15, saturation 0.6), fades in (0.5–1.9 s) while rising 12px (0.5–2.3 s) → photo gets "lit": brightness and saturation ease up over 1.8 s (0.8–2.6 s, power2.inOut), like stage lights → tagline and Ask Bob fade up 10px, 150 ms stagger (from 1.4 s) → nav last and slowest, 8px over 1.6 s (from 1.8 s). Reduced motion: everything is a 150 ms fade.
-- **Hero on scroll/cursor:** parallax (BOB 0.6×, photo 1×, glow + streaks 0.3×); BOB scales 1→0.9 and fades to 30% as the hero leaves; glow drifts slowly (12 s loop) and follows the cursor ±30px; light streaks drift in opacity very slowly (9–17 s each, static on reduced motion/lite); nav pill gains a border after 80px scroll.
+- **Hero on scroll/cursor:** parallax (BOB 0.6×, photo 1×, glow + streaks 0.3×); BOB scales 1→0.9 and fades to 30% as the hero leaves; glow drifts slowly (12 s loop) and follows the cursor ±30px; light streaks drift in opacity very slowly (9–17 s each, static on reduced motion/lite); nav pill gains a border after 80px scroll, and a soft top backdrop fades in behind the nav (page background ~90% → transparent over 120px, plus a light 8px backdrop blur faded out with a mask) so content passing underneath doesn't collide with it.
 - **Ambient glows:** slow parallax, slower than the content (±80px across the section); static on reduced motion/lite.
 - **About photo:** gentle parallax inside its card on scroll (photo is 112% tall, moves ±4.5%); static on reduced motion/lite.
 - **Statement:** each word goes from dim + blur 6px to bright and sharp as it crosses the viewport center (scrubbed).

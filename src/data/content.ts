@@ -15,7 +15,7 @@ export const links = {
   mailto: 'mailto:m.eshan.bobby@gmail.com',
   linkedin: 'https://www.linkedin.com/in/bobbybhaskara',
   github: 'https://github.com/bobbybhskara',
-  cv: '/cv.pdf', // placeholder: file added later
+  cv: '/cv.pdf', // link is hidden until public/cv.pdf exists
 };
 
 export const nav = {
