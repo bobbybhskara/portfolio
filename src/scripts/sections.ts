@@ -189,26 +189,48 @@ function scrollToEl(el: HTMLElement | null) {
 /* ---------- Clips: autoplay muted in view, pause out of view ---------- */
 function initClips() {
   const videos = document.querySelectorAll<HTMLVideoElement>('[data-clip-video]');
-  if (!videos.length || !('IntersectionObserver' in window)) return;
+  // Reduced motion: posters only, no autoplay (the click still opens YouTube)
+  if (!videos.length || reducedMotion || !('IntersectionObserver' in window)) return;
 
-  const io = new IntersectionObserver(
+  // 1. Attach the source only when the clip gets near the viewport
+  const loader = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        const v = target as HTMLVideoElement;
+        if (v.dataset.src && !v.src) {
+          v.src = v.dataset.src;
+          v.preload = 'auto';
+        }
+        loader.unobserve(v);
+      }
+    },
+    { rootMargin: '400px 0px' },
+  );
+
+  // 2. Play while in view, pause out of view
+  const player = new IntersectionObserver(
     (entries) => {
       for (const { target, isIntersecting } of entries) {
         const v = target as HTMLVideoElement;
         const media = v.parentElement;
-        if (isIntersecting && !reducedMotion) {
+        if (isIntersecting) {
+          if (!v.src && v.dataset.src) v.src = v.dataset.src;
           v.play()
             .then(() => media?.classList.add('is-playing'))
             .catch(() => {});
         } else {
           v.pause();
-          media?.classList.remove('is-playing');
         }
       }
     },
     { threshold: 0.4 },
   );
-  videos.forEach((v) => io.observe(v));
+
+  videos.forEach((v) => {
+    loader.observe(v);
+    player.observe(v);
+  });
 }
 
 /* ---------- Contact buttons: subtle magnetic pull (max 8px) ---------- */

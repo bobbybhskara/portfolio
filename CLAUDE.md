@@ -70,7 +70,9 @@ Film grain: a subtle fixed noise overlay over the whole page (`public/images/gra
 - `public/images/bob-cutout.png`: transparent full-body cutout of Bob (1882×3344), hero only. Show head to mid-thigh (top ~56% of the image), centered, in front of the glow and light streaks, fading out at the bottom.
 - `public/images/bob-about.jpg`: regular photo of Bob (1200×1800), About only. Full-bleed in the rounded About card at 2:3 (object-fit: cover), no glow inside the card, with a subtle dark gradient at the bottom (transparent → ~35% bg/base). Served as AVIF/WebP via `astro:assets` (copy in `src/assets/`).
 - `public/images/grain.png`: tiled noise for the film-grain overlay.
-- Project media, reel clips, and the CV PDF are not ready yet. Use placeholders (see below).
+- `public/projects/`: project screenshots `veto.png`, `nanem.png`, `ngebedah-dunia.png`, `ristek.png` (originals). Optimized copies live in `src/assets/projects/` (VETO is pre-cropped there to the camera feed + truck, since the full screen is too dense at card size) and are served as AVIF/WebP.
+- `public/clips/`: `<slug>.mp4` muted loops and `<slug>.jpg` posters for `ristek-company-profile`, `bikuntracker-spot`, `ristalk-bumper`. Poster copies in `src/assets/clips/` are served as AVIF/WebP.
+- The CV PDF is not ready yet (see Placeholders).
 
 ## Page structure and copy (single page)
 1. **Nav** — left: "Bob Bhaskara". Center: glass pill with links Work, About, Motion, Ask Bob. Right: white pill button "Contact Bob".
@@ -81,7 +83,8 @@ Film grain: a subtle fixed noise overlay over the whole page (`public/images/gra
    2. **NANEM** — meta "Team of 5 · Plant catalog" — "A web app that recommends plants for urban farming, based on local weather and how you grow." — Key decision: "Went rule-based instead of machine learning: users can't measure soil nutrients, and existing models were trained on farm crops, not potted plants."
    3. **Ngebedah Dunia** — meta "Side project · Solo" — "An n8n pipeline that turns a topic into a YouTube Short, narrated in my cloned voice." — Key decision: "Automated the grind but kept topic picks and final review in my hands, all run from a control center on my phone."
    4. **RISTEK motion work** — meta "Marketing & Comms · RISTEK" — "A company profile and the launch campaign for BikunTracker's live ETA." — Key decision: "Opened the BikunTracker spot with the pain of waiting blind for the bus, then showed the features."
-   Card = media area (uniform device mockup: same frame, angle, and blue glow for every project) + title row (title left, meta right) + summary + divider + "Key decision" (cyan label) and text.
+   Card = media area + title row (title left, meta right) + summary + divider + "Key decision" (orange label) and text.
+   Media area = the real screenshot in a device frame. All frames share the same straight-on angle, scale, radius, hairline border, soft shadow and blue glow (`ProjectMedia.astro`): VETO and NANEM in the same minimal browser window, Ngebedah Dunia in a centered phone, RISTEK as a 16:9 video frame with a small play button and progress line in the lower-left. Light screenshots (VETO, NANEM, RISTEK) are dimmed to brightness 0.92.
 5. **About** — left: photo card (bob-about.jpg, 2:3, full-bleed). Right: label "About", heading "Hi, I'm Bob.", paragraph: "I study Information Systems at Universitas Indonesia and spend most of my time somewhere between code, video, and people. Most of what I do is translating between them: turning ideas into products, and products into stories people get. Lately, that means figuring out where AI actually saves people time, and where it just gets in the way." Then experience rows (role · org · year):
    - Marketing & Communications · RISTEK Fasilkom UI · 2026 — now
    - Expert Staff, Liaison Officer · Open House Fasilkom UI · 2026 — now
@@ -90,15 +93,17 @@ Film grain: a subtle fixed noise overlay over the whole page (`public/images/gra
    - CFO, startup pitch · Nongky · 2025
    - Chief Production Officer · Blobtoon.co · 2024
 6. **Ask Bob** — kicker pill "Ask Bob", Display/L "Skip the CV. Just ask.", sub "Ask Bob answers from my actual work. If it doesn't know, it says so." Chat card (example Q: "What did you build at the hackathon?"; example answer about VETO with a "From: VETO" source chip), input, and suggestion chips: "How do you use AI?", "What are you looking for next?", "Show me your video work". In phases 1–2 this is a static mock; wire it up in phase 4.
-7. **Motion** — "I also cut video." / "Company profiles, launch spots, and Shorts." One large 16:9 clip + two 9:16 clips: "RISTEK Company Profile", "BikunTracker spot", "Ngebedah Dunia Short". Each is a short muted loop (6–10 s) that links to the full video.
+7. **Motion** — "I also cut video." / "Company profiles, launch spots, and event bumpers." One large 16:9 clip on the left and two smaller 16:9 clips stacked on the right (Figma 66:2: 852 / 404 columns, gap 24, radius 20); all stacked full width on mobile. Caption = title left, "duration ↗" right. Clips (title · duration · full video):
+   - RISTEK Company Profile · 2:45 · https://youtu.be/5PF3DAalelE
+   - BikunTracker videotron spot · 0:30 · https://youtu.be/Cjb-sSc9Cfw
+   - RISTALK Seminar bumper · 0:42 · https://youtu.be/GAuHJhbfEZk
+   Each shows its poster first, then a muted loop; clicking opens the YouTube video in a new tab.
 8. **Contact** — "Let's build something." (gradient text), "Got a problem worth solving? Contact Bob, or ask Bob first." Buttons: "Contact Bob" (mailto:m.eshan.bobby@gmail.com), "Ask Bob". Links: LinkedIn (linkedin.com/in/bobbybhaskara), GitHub (github.com/bobbybhskara), CV (`/cv.pdf`), email.
 9. **Footer** — "© 2026 Bob Bhaskara", "Built in Depok, Indonesia", "Lap 00:42.31" (live timer easter egg).
 
 Put all project, experience, and link content in one data file (e.g. `src/data/content.ts`) so it can be swapped without touching components.
 
 ## Placeholders
-- Project media: render the uniform device mockup with a neutral abstract screen until real screenshots are added at `public/projects/<slug>.png`.
-- Clips: gradient poster frames until files are added at `public/clips/<slug>.mp4`.
 - CV: link to `/cv.pdf` (file added later).
 
 ## Motion spec (from Figma page "03 Notes")
@@ -111,7 +116,7 @@ Default easing power3.out. Respect `prefers-reduced-motion`: everything becomes 
 - **Work cards:** enter rising 40px, stagger 100 ms; hover lifts 6px, brightens the glow, plays the muted clip; click expands into a detail view (can come later).
 - **Signature transition (once):** before Ask Bob, the blue glow grows from the center to fill the screen and becomes the Ask Bob background (scrubbed).
 - **Ask Bob:** answers stream in word by word; suggestion chips fill and send.
-- **Motion clips:** autoplay muted in view, pause out of view.
+- **Motion clips:** poster first; the video source is attached only ~400px before the clip reaches the viewport; autoplay muted + playsinline in view (fades in over the poster), pause out of view. Reduced motion: posters only, no autoplay.
 - **Contact:** headline gradient slowly shifts (8 s loop); buttons have a subtle magnetic pull (max 8px).
 - **Lite mode:** low-end devices or reduced motion → no parallax, no glow or streak drift, no scrub.
 

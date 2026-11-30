@@ -1,32 +1,69 @@
 ---
 /**
- * Project media for a work card.
- * - If public/projects/<slug>.(png|webp|jpg) exists, that screenshot is shown.
- * - Otherwise a placeholder mockup is drawn from the Figma layers (30:10,
- *   30:47, 30:30, 30:75). Everything is laid out in the Figma 626×400 frame and
- *   converted to percentages, so it scales with the card.
+ * Project media for a work card: the real screenshot in one of three device
+ * frames that share the same scale, radius, shadow and blue glow, so the four
+ * cards read as a set.
+ *   browser: VETO, NANEM (identical window)
+ *   phone:   Ngebedah Dunia
+ *   video:   RISTEK (a frame from the motion work, with a play affordance)
+ * Layout is in the Figma 626×400 media frame, converted to %, so it scales.
+ * Sources live in src/assets/projects (originals in public/projects; VETO is
+ * pre-cropped to the camera feed + truck). AVIF/WebP via astro:assets.
  */
-import fs from 'node:fs';
-import path from 'node:path';
+import { Picture } from 'astro:assets';
+import veto from '../assets/projects/veto.png';
+import nanem from '../assets/projects/nanem.png';
+import ngebedah from '../assets/projects/ngebedah-dunia.png';
+import ristek from '../assets/projects/ristek.png';
 
 interface Props {
   slug: string;
   title: string;
 }
-const { slug, title } = Astro.props;
+const { slug } = Astro.props;
 
-const exts = ['webp', 'png', 'jpg'];
-const found = exts.find((e) =>
-  fs.existsSync(path.join(process.cwd(), 'public', 'projects', `${slug}.${e}`)),
-);
-const imageSrc = found ? `/projects/${slug}.${found}` : null;
+type Kind = 'browser' | 'phone' | 'video';
+const media: Record<string, { src: ImageMetadata; kind: Kind; light: boolean; alt: string }> = {
+  veto: {
+    src: veto,
+    kind: 'browser',
+    light: true,
+    alt: 'VETO dispatch screen: a camera feed flags a truck as possibly overloaded, next to a truck diagram showing the load at 125% of its limit.',
+  },
+  nanem: {
+    src: nanem,
+    kind: 'browser',
+    light: true,
+    alt: 'NANEM home page asking "Not sure what to plant? Start from where you are." in Indonesian, above plant cards for tomatoes, succulents and a growing guide.',
+  },
+  'ngebedah-dunia': {
+    src: ngebedah,
+    kind: 'phone',
+    light: false,
+    alt: 'Ngebedah Dunia control center on a phone: the Studio screen with an input for new ideas and a script waiting for my decision.',
+  },
+  'ristek-motion': {
+    src: ristek,
+    kind: 'video',
+    light: true,
+    alt: 'Frame from the BikunTracker launch spot: a phone showing the Blue Line bus route, framed by the words "Pick Your Line" and "Blue Line Selected".',
+  },
+};
+const m = media[slug] ?? media.veto;
 
 // Figma frame → % box
 const W = 626;
 const H = 400;
-const box = (x: number, y: number, w: number, h: number, r = 0) =>
-  `left:${(x / W) * 100}%;top:${(y / H) * 100}%;width:${(w / W) * 100}%;height:${(h / H) * 100}%;` +
-  (r ? `border-radius:${(r / W) * 100}cqw;` : '');
+const box = (x: number, y: number, w: number, h?: number) =>
+  `left:${(x / W) * 100}%;top:${(y / H) * 100}%;width:${(w / W) * 100}%;` +
+  (h ? `height:${(h / H) * 100}%;` : '');
+
+// Same footprint for every device: 480 wide (browser/video) or 300 tall (phone)
+const frames: Record<Kind, string> = {
+  browser: box(73, 58, 480), // 20px bar + 480/1.826 screen ≈ 283 tall
+  video: box(73, 65, 480, 270),
+  phone: box(227, 50, 172, 300),
+};
 
 // Radial background per project (exact stops from Figma)
 const backgrounds: Record<string, string[]> = {
@@ -38,65 +75,51 @@ const backgrounds: Record<string, string[]> = {
 const stops = backgrounds[slug] ?? backgrounds.veto;
 const bg = `radial-gradient(50% 50% at 50% 35%, rgb(${stops[0]}) 0%, rgb(${stops[1]}) 50%, rgb(${stops[2]}) 75%, rgb(${stops[3]}) 100%)`;
 
-const rows = [0, 1, 2, 3, 4];
+const isPhone = m.kind === 'phone';
+const widths = isPhone ? [180, 280, 360, 520] : [480, 720, 960, 1280];
+const sizes = isPhone ? '(max-width: 899px) 28vw, 13vw' : '(max-width: 899px) 70vw, 34vw';
 ---
 
 <div class="media" style={`background:${bg}`}>
   <span class="media__glow" aria-hidden="true" style={box(134, 120, 360, 240)}></span>
 
-  {
-    imageSrc ? (
-      <img class="media__img" src={imageSrc} alt={`${title} screenshot`} loading="lazy" decoding="async" />
-    ) : (
-      <div class="mock" aria-hidden="true">
-        {slug === 'veto' && (
+  <div class:list={['device', `device--${m.kind}`, { 'is-light': m.light }]} style={frames[m.kind]}>
+    {
+      m.kind === 'browser' && (
+        <span class="device__bar" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      )
+    }
+    <div class="device__screen">
+      <Picture
+        src={m.src}
+        alt={m.alt}
+        widths={widths}
+        sizes={sizes}
+        formats={['avif', 'webp']}
+        fallbackFormat="jpg"
+        loading="lazy"
+        decoding="async"
+        class="device__img"
+      />
+      {
+        m.kind === 'video' && (
           <>
-            <span class="mock__frame" style={box(94, 74, 440, 276, 14)}>
-              <span class="mock__bar" />
+            <span class="device__scrim" aria-hidden="true" />
+            <span class="device__play" aria-hidden="true">
+              <svg viewBox="0 0 18 22">
+                <path d="M0 0 L18 11 L0 22 Z" fill="currentColor" />
+              </svg>
             </span>
-            <span class="mock__fill" style={`${box(106, 108, 96, 232, 8)};--a:.05`} />
-            <span class="mock__fill" style={`${box(214, 108, 302, 70, 8)};--a:.06`} />
-            <span class="mock__fill" style={`${box(214, 190, 146, 140, 8)};--a:.05`} />
-            <span class="mock__fill" style={`${box(370, 190, 146, 140, 8)};--a:.05`} />
-            <span class="mock__status" style={box(226, 120, 90, 22, 11)} />
-            <span class="mock__fill" style={`${box(54, 350, 520, 10, 5)};--a:.12`} />
+            <span class="device__progress" aria-hidden="true" />
           </>
-        )}
-
-        {slug === 'nanem' && (
-          <>
-            <span class="mock__frame mock__frame--phone" style={box(226, 40, 176, 360, 30)} />
-            {rows.map((i) => (
-              <>
-                <span class="mock__fill" style={`${box(242, 70 + i * 60, 144, 52, 12)};--a:.06`} />
-                <span class="mock__fill" style={`${box(252, 80 + i * 60, 32, 32, 8)};--a:.12`} />
-                <span class="mock__fill" style={`${box(294, 88 + i * 60, 70, 8, 4)};--a:.35`} />
-              </>
-            ))}
-          </>
-        )}
-
-        {slug === 'ngebedah-dunia' && (
-          <>
-            <span class="mock__frame mock__frame--phone" style={box(226, 40, 176, 360, 30)} />
-            <span class="mock__short" style={box(234, 56, 160, 300, 22)} />
-            <span class="mock__dot" style={box(290, 182, 48, 48, 24)} />
-            <span class="mock__fill" style={`${box(254, 320, 120, 8, 4)};--a:.5`} />
-            <span class="mock__fill" style={`${box(254, 336, 80, 8, 4)};--a:.3`} />
-          </>
-        )}
-
-        {slug === 'ristek-motion' && (
-          <>
-            <span class="mock__video" style={box(74, 65, 480, 270, 16)} />
-            <span class="mock__dot" style={box(282, 168, 64, 64, 32)} />
-            <span class="mock__fill" style={`${box(74, 350, 480, 4, 2)};--a:.15`} />
-            <span class="mock__progress" style={box(74, 350, 180, 4, 2)} />
-          </>
-        )}
-      </div>
-    )
-  }
+        )
+      }
+    </div>
+  </div>
 </div>
 
 <style>
@@ -107,7 +130,7 @@ const rows = [0, 1, 2, 3, 4];
     container-type: inline-size;
   }
 
-  /* Soft blue glow behind every mockup (brightens on card hover) */
+  /* Soft blue glow behind every device (brightens on card hover) */
   .media__glow {
     position: absolute;
     border-radius: 50%;
@@ -121,53 +144,109 @@ const rows = [0, 1, 2, 3, 4];
     opacity: 0.6;
   }
 
-  .media__img {
+  /* Shared frame: same radius, hairline border and soft shadow on every device */
+  .device {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .mock,
-  .mock > * {
-    position: absolute;
-  }
-  .mock {
-    inset: 0;
-  }
-
-  .mock__frame {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 2.2cqw;
     background: #0b0f19;
-    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      0 2cqw 6cqw rgba(2, 4, 12, 0.55),
+      0 0.4cqw 1.2cqw rgba(2, 4, 12, 0.35);
+    transition: transform 500ms var(--ease-out);
+  }
+  :global(.work-card:hover) .device {
+    transform: translateY(-0.6cqw);
+  }
+
+  .device__bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.9cqw;
+    height: 3.2cqw;
+    padding-left: 1.8cqw;
+    background: #121826;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .device__bar i {
+    width: 0.9cqw;
+    height: 0.9cqw;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .device__screen {
+    position: relative;
+    flex: 1;
     overflow: hidden;
   }
-  .mock__frame--phone {
-    border: 2px solid rgba(255, 255, 255, 0.16);
+  .device--browser .device__screen {
+    aspect-ratio: 1600 / 876;
   }
-  .mock__bar {
+  .device__screen :global(picture),
+  .device__screen :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .device__screen :global(img) {
+    object-fit: cover;
+    object-position: top center;
+  }
+  /* Light UIs dimmed slightly so they don't glare on the dark page */
+  .is-light .device__screen :global(img) {
+    filter: brightness(0.92);
+  }
+
+  /* Phone: thicker bezel, rounder corners */
+  .device--phone {
+    padding: 1cqw;
+    border-radius: 4.6cqw;
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+  .device--phone .device__screen {
+    border-radius: 3.6cqw;
+  }
+
+  /* Video frame: small play button + progress line in the lower-left, so the
+     frame itself stays readable */
+  .device__scrim {
     position: absolute;
-    inset: 0 0 auto 0;
-    height: 8%;
-    background: rgba(255, 255, 255, 0.04);
+    inset: auto 0 0 0;
+    height: 34%;
+    background: linear-gradient(180deg, transparent, rgba(5, 7, 13, 0.45));
   }
-  .mock__fill {
-    background: rgba(255, 255, 255, var(--a, 0.06));
+  .device__play {
+    position: absolute;
+    left: 2.6cqw;
+    bottom: 3.6cqw;
+    width: 6.4cqw;
+    height: 6.4cqw;
+    display: grid;
+    place-items: center;
+    padding-left: 0.4cqw;
+    border-radius: 50%;
+    color: #fff;
+    background: rgba(5, 7, 13, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
   }
-  .mock__status {
-    background: rgba(255, 90, 90, 0.85);
+  .device__play svg {
+    width: 1.9cqw;
+    height: 2.3cqw;
   }
-  .mock__short {
-    background: linear-gradient(180deg, var(--glow-deep), #0b0f19);
-  }
-  .mock__dot {
-    background: rgba(243, 246, 251, 0.92);
-  }
-  .mock__video {
-    background: linear-gradient(90deg, var(--glow-deep), #0e5a73);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-  }
-  .mock__progress {
-    background: var(--accent-cyan);
+  .device__progress {
+    position: absolute;
+    left: 2.6cqw;
+    right: 2.6cqw;
+    bottom: 1.8cqw;
+    height: 0.4cqw;
+    border-radius: 1cqw;
+    background: linear-gradient(90deg, var(--accent-cyan) 0 38%, rgba(255, 255, 255, 0.28) 38% 100%);
   }
 </style>

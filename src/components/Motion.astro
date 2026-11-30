@@ -1,27 +1,28 @@
 ---
 /**
- * Video work (Figma 31:63). Each clip shows a gradient poster until a loop
- * file is added at public/clips/<slug>.mp4; then it plays muted while in view.
+ * Video work (Figma 31:63 / mobile 32:120): one large 16:9 clip on the left,
+ * two smaller 16:9 clips stacked on the right; stacked full width on mobile.
+ * Each shows its poster first, then a muted loop (public/clips/<slug>.mp4)
+ * that is only fetched near the viewport and plays while in view. Clicking
+ * opens the full video on YouTube in a new tab.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { Picture } from 'astro:assets';
 import { motion } from '../data/content';
 
-// Poster gradients from the Figma placeholders (top-left tint → surface)
-const posters: Record<string, string> = {
-  'ristek-company-profile': '#1e4fe0',
-  'bikuntracker-spot': '#0e5a73',
-  'ngebedah-dunia-short': '#2b2f8f',
-};
+const posters = import.meta.glob<{ default: ImageMetadata }>('../assets/clips/*.jpg', {
+  eager: true,
+});
+const posterFor = (slug: string) => posters[`../assets/clips/${slug}.jpg`]?.default;
 
-const clips = motion.clips.map((c) => ({
+const clips = motion.clips.map((c, i) => ({
   ...c,
+  large: i === 0,
+  poster: posterFor(c.slug),
   video: fs.existsSync(path.join(process.cwd(), 'public', 'clips', `${c.slug}.mp4`))
     ? `/clips/${c.slug}.mp4`
     : null,
-  tint: posters[c.slug] ?? '#1e4fe0',
-  // Only a real link once the full video URL is filled in content.ts
-  linkable: Boolean(c.href && c.href !== '#'),
 }));
 ---
 
@@ -38,46 +39,63 @@ const clips = motion.clips.map((c) => ({
       <p class="section-head__sub">{motion.sub}</p>
     </header>
 
-    <ul class="motion__row" role="list">
+    <ul class="motion__grid" role="list">
       {
-        clips.map((c) => {
-          const El = c.linkable ? 'a' : 'div';
-          return (
-          <li class:list={['clip', `clip--${c.format}`]} data-reveal>
-            <El
+        clips.map((c) => (
+          <li class:list={['clip', { 'clip--large': c.large }]} data-reveal>
+            <a
               class="clip__link"
-              href={c.linkable ? c.href : undefined}
-              target={c.linkable ? '_blank' : undefined}
-              rel={c.linkable ? 'noopener' : undefined}
-              aria-label={c.linkable ? `${motion.playLabel}: ${c.title} (${c.duration})` : undefined}
+              href={c.href}
+              target="_blank"
+              rel="noopener"
+              aria-label={`${motion.playLabel}: ${c.title}, ${c.duration} (opens in a new tab)`}
             >
-              <span class="clip__media" style={`--tint:${c.tint}`}>
+              <span class="clip__media">
+                {c.poster ? (
+                  <Picture
+                    src={c.poster}
+                    alt=""
+                    widths={c.large ? [640, 960, 1280] : [400, 640, 960]}
+                    sizes={
+                      c.large
+                        ? '(max-width: 767px) calc(100vw - 48px), 59vw'
+                        : '(max-width: 767px) calc(100vw - 48px), 28vw'
+                    }
+                    formats={['avif', 'webp']}
+                    loading="lazy"
+                    decoding="async"
+                    class="clip__poster"
+                  />
+                ) : (
+                  <span class="clip__poster clip__poster--empty" />
+                )}
                 {c.video && (
                   <video
                     class="clip__video"
-                    src={c.video}
+                    data-src={c.video}
                     muted
                     loop
                     playsinline
                     preload="none"
+                    disablepictureinpicture
                     aria-hidden="true"
+                    tabindex="-1"
                     data-clip-video
                   />
                 )}
                 <span class="clip__play" aria-hidden="true">
-                  <svg viewBox="0 0 18 22" width="18" height="22">
+                  <svg viewBox="0 0 18 22">
                     <path d="M0 0 L18 11 L0 22 Z" fill="currentColor" />
                   </svg>
                 </span>
               </span>
-              <span class="clip__caption">
+              <span class="clip__caption" aria-hidden="true">
                 <span class="clip__title">{c.title}</span>
-                <span class="clip__duration">{c.duration}</span>
+                <span class="clip__duration">{c.duration}&nbsp;&nbsp;↗</span>
               </span>
-            </El>
+            </a>
           </li>
-          );
-        })
+        ))
       }
     </ul>
   </div>
@@ -88,72 +106,105 @@ const clips = motion.clips.map((c) => ({
     padding: 80px 0 160px;
   }
 
-  /* 744 / 244 / 244 columns at 1440 — same heights via aspect ratios */
-  .motion__row {
+  /* 852 / 404 columns at 1440; large clip spans both rows of the right column */
+  .motion__grid {
     list-style: none;
     padding: 0;
     margin-top: 56px;
     display: grid;
-    grid-template-columns: minmax(0, 744fr) minmax(0, 244fr) minmax(0, 244fr);
+    grid-template-columns: minmax(0, 852fr) minmax(0, 404fr);
     gap: 24px;
+    align-items: start;
+  }
+  .clip--large {
+    grid-row: span 2;
   }
 
   .clip__link {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    border-radius: 24px;
+    gap: 12px;
+    border-radius: 20px;
   }
 
   .clip__media {
     position: relative;
-    display: grid;
-    place-items: center;
+    display: block;
+    aspect-ratio: 16 / 9;
     overflow: hidden;
-    border-radius: 24px;
-    background: linear-gradient(150deg, var(--tint) 0%, #0b0f19 70%);
+    border-radius: 20px;
+    background: var(--bg-elevated);
     transition: transform 400ms var(--ease-out);
-  }
-  .clip--wide .clip__media {
-    aspect-ratio: 744 / 434;
-  }
-  .clip--short .clip__media {
-    aspect-ratio: 9 / 16;
   }
   .clip__link:hover .clip__media {
     transform: translateY(-4px);
   }
 
+  .clip__poster,
+  .clip__poster :global(img),
   .clip__video {
     position: absolute;
     inset: 0;
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
 
+  /* Video sits on top of the poster and fades in once it's actually playing */
+  .clip__video {
+    opacity: 0;
+    transition: opacity 600ms var(--ease-out);
+  }
+  :global(.clip__media.is-playing) .clip__video {
+    opacity: 1;
+  }
+
+  /* Glass play button (Figma: white 14% fill, 35% stroke, blur 10) */
   .clip__play {
-    position: relative;
-    width: 64px;
-    height: 64px;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 48px;
+    height: 48px;
     display: grid;
     place-items: center;
-    padding-left: 4px;
+    padding-left: 3px;
+    transform: translate(-50%, -50%);
     border-radius: 50%;
     color: #fff;
     background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     transition:
       background-color 250ms var(--ease-out),
-      opacity 250ms var(--ease-out);
+      opacity 400ms var(--ease-out);
   }
-  .clip__link:hover .clip__play {
-    background: rgba(255, 255, 255, 0.22);
+  .clip__play svg {
+    width: 13.5px;
+    height: 16.5px;
   }
+  .clip--large .clip__play {
+    width: 64px;
+    height: 64px;
+    padding-left: 4px;
+  }
+  .clip--large .clip__play svg {
+    width: 18px;
+    height: 22px;
+  }
+  .clip__link:hover .clip__play,
+  .clip__link:focus-visible .clip__play {
+    background: rgba(255, 255, 255, 0.24);
+  }
+  /* While the loop plays the button steps back, and returns on hover */
   :global(.clip__media.is-playing) .clip__play {
     opacity: 0;
+  }
+  .clip__link:hover :global(.clip__media.is-playing) .clip__play,
+  .clip__link:focus-visible :global(.clip__media.is-playing) .clip__play {
+    opacity: 1;
   }
 
   .clip__caption {
@@ -168,44 +219,39 @@ const clips = motion.clips.map((c) => ({
     color: var(--text-primary);
   }
   .clip__duration {
+    flex: none;
     font-size: var(--body-s-size);
     line-height: var(--body-s-lh);
     color: var(--text-tertiary);
     font-variant-numeric: tabular-nums;
+    white-space: pre;
   }
 
-  @media (max-width: 1023px) {
-    .clip__play {
-      width: 52px;
-      height: 52px;
-    }
-  }
-
-  /* Mobile — Figma 32:120: wide clip full width, two Shorts side by side */
+  /* Mobile — Figma 32:120: all three stacked full width */
   @media (max-width: 767px) {
     .motion {
       padding: 64px 0 96px;
     }
-    .motion__row {
+    .motion__grid {
       margin-top: 24px;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 24px 12px;
+      grid-template-columns: minmax(0, 1fr);
     }
-    .clip--wide {
-      grid-column: 1 / -1;
-    }
-    .clip--wide .clip__media {
-      aspect-ratio: 16 / 9;
-    }
-    .clip__media {
-      border-radius: 20px;
+    .clip--large {
+      grid-row: auto;
     }
     .clip__link {
       gap: 10px;
     }
-    .clip__title {
-      font-size: var(--body-s-size);
-      line-height: var(--body-s-lh);
+    .clip__play,
+    .clip--large .clip__play {
+      width: 44px;
+      height: 44px;
+      padding-left: 3px;
+    }
+    .clip__play svg,
+    .clip--large .clip__play svg {
+      width: 13px;
+      height: 16px;
     }
   }
 </style>

@@ -135,21 +135,36 @@ export const askBob = {
 };
 
 export type Clip = {
-  slug: string; // loop file goes in public/clips/<slug>.mp4
+  slug: string; // loop: public/clips/<slug>.mp4, poster: src/assets/clips/<slug>.jpg
   title: string;
-  format: 'wide' | 'short';
-  duration: string; // from the Figma design — confirm against the real videos
-  href: string; // link to the full video (placeholder until it's uploaded)
+  duration: string; // length of the full video
+  href: string; // full video on YouTube
 };
 
 export const motion = {
   heading: 'I also cut video.',
-  sub: 'Company profiles, launch spots, and Shorts.',
-  playLabel: 'Watch',
+  sub: 'Company profiles, launch spots, and event bumpers.',
+  playLabel: 'Watch on YouTube',
+  // First clip is the large one (Figma 66:3); the other two stack on the right
   clips: [
-    { slug: 'ristek-company-profile', title: 'RISTEK Company Profile', format: 'wide', duration: '2:04', href: '#' },
-    { slug: 'bikuntracker-spot', title: 'BikunTracker spot', format: 'short', duration: '0:30', href: '#' },
-    { slug: 'ngebedah-dunia-short', title: 'Ngebedah Dunia Short', format: 'short', duration: '0:45', href: '#' },
+    {
+      slug: 'ristek-company-profile',
+      title: 'RISTEK Company Profile',
+      duration: '2:45',
+      href: 'https://youtu.be/5PF3DAalelE',
+    },
+    {
+      slug: 'bikuntracker-spot',
+      title: 'BikunTracker videotron spot',
+      duration: '0:30',
+      href: 'https://youtu.be/Cjb-sSc9Cfw',
+    },
+    {
+      slug: 'ristalk-bumper',
+      title: 'RISTALK Seminar bumper',
+      duration: '0:42',
+      href: 'https://youtu.be/GAuHJhbfEZk',
+    },
   ] satisfies Clip[],
 };
 
