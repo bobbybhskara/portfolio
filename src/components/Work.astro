@@ -26,6 +26,16 @@ import ProjectMedia from './ProjectMedia.astro';
         work.projects.map((p) => (
           <li class="work__item" data-card>
             <article class="work-card" aria-labelledby={`project-${p.slug}`}>
+              {/* Whole card opens the detail view; the button is stretched over it */}
+              <button
+                class="work-card__open"
+                type="button"
+                aria-haspopup="dialog"
+                aria-controls="work-detail"
+                data-open-project={p.slug}
+              >
+                <span class="sr-only">{work.openLabel(p.title)}</span>
+              </button>
               <ProjectMedia slug={p.slug} title={p.title} />
               <div class="work-card__info">
                 <div class="work-card__title-row">
@@ -48,6 +58,48 @@ import ProjectMedia from './ProjectMedia.astro';
   </div>
 </section>
 
+<!-- Detail view (native modal dialog: focus trap, Escape, inert page) -->
+<dialog class="detail" id="work-detail" data-detail data-lenis-prevent>
+  <div class="detail__scrim" data-detail-scrim></div>
+  <div class="detail__panel" data-detail-panel>
+    <button class="detail__close" type="button" aria-label={work.closeLabel} data-detail-close>
+      <svg viewBox="0 0 16 16" aria-hidden="true"
+        ><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+        ></path></svg
+      >
+    </button>
+    {
+      work.projects.map((p) => (
+        <article
+          class="detail__item"
+          data-detail-item={p.slug}
+          aria-labelledby={`detail-title-${p.slug}`}
+          hidden
+        >
+          <div class="detail__media">
+            <ProjectMedia slug={p.slug} title={p.title} large />
+          </div>
+          <div class="detail__body">
+            <p class="detail__meta" data-detail-fade>
+              {p.meta}
+            </p>
+            <h3 class="detail__title" id={`detail-title-${p.slug}`} data-detail-fade>
+              {p.title}
+            </h3>
+            <p class="detail__summary" data-detail-fade>
+              {p.summary}
+            </p>
+            <div class="detail__decision" data-detail-fade>
+              <p class="label detail__decision-label">{work.decisionLabel}</p>
+              <p class="detail__decision-text">{p.decision}</p>
+            </div>
+          </div>
+        </article>
+      ))
+    }
+  </div>
+</dialog>
+
 <style>
   /* Figma 30:4 */
   .work {
@@ -69,6 +121,8 @@ import ProjectMedia from './ProjectMedia.astro';
   }
 
   .work-card {
+    position: relative;
+    cursor: pointer;
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -80,9 +134,30 @@ import ProjectMedia from './ProjectMedia.astro';
       transform 250ms var(--ease-out),
       border-color 250ms var(--ease-out);
   }
-  .work-card:hover {
+  .work-card:hover,
+  .work-card:focus-within {
     transform: translateY(-6px);
     border-color: var(--border-strong);
+  }
+  /* Keyboard focus ring on the whole card */
+  .work-card:has(.work-card__open:focus-visible) {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 4px;
+  }
+
+  .work-card__open {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    border-radius: inherit;
+    cursor: pointer;
+  }
+  .work-card__open:focus-visible {
+    outline: none; /* ring is drawn on the card */
   }
 
   .work-card__info {
@@ -136,6 +211,161 @@ import ProjectMedia from './ProjectMedia.astro';
     flex: 1;
     line-height: 1.5;
     color: var(--text-primary);
+  }
+
+  /* ---------- Detail view ---------- */
+  .detail {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 48px 24px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .detail[open] {
+    display: grid;
+    place-items: center;
+  }
+  .detail::backdrop {
+    background: transparent;
+  }
+  .detail__scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 7, 13, 0.74);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .detail__panel {
+    position: relative;
+    width: min(1080px, 100%);
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    box-shadow:
+      0 40px 140px rgba(30, 79, 224, 0.28),
+      0 20px 60px rgba(2, 4, 12, 0.6);
+    overflow: hidden;
+  }
+
+  .detail__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+  .detail__item[hidden] {
+    display: none;
+  }
+  .detail__media {
+    align-self: stretch;
+    display: grid;
+    align-items: center;
+    background: #070a12;
+  }
+
+  .detail__body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding: 56px 48px 48px 40px;
+  }
+  .detail__meta {
+    font-size: var(--body-s-size);
+    line-height: var(--body-s-lh);
+    color: var(--text-tertiary);
+  }
+  .detail__title {
+    font-size: var(--heading-m-size);
+    font-weight: 600;
+    line-height: var(--heading-m-lh);
+    letter-spacing: var(--heading-m-ls);
+    color: var(--text-primary);
+  }
+  .detail__summary {
+    font-size: var(--body-l-size);
+    line-height: var(--body-l-lh);
+    letter-spacing: var(--body-l-ls);
+    color: var(--text-secondary);
+  }
+  .detail__decision {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .detail__decision-label {
+    color: var(--accent-orange);
+  }
+  .detail__decision-text {
+    font-size: var(--body-m-size);
+    line-height: var(--body-m-lh);
+    color: var(--text-primary);
+  }
+
+  .detail__close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 3;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    background: rgba(11, 15, 25, 0.6);
+    color: var(--text-primary);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+  .detail__close svg {
+    width: 16px;
+    height: 16px;
+  }
+  .detail__close:hover {
+    background: var(--glass-active);
+    transform: rotate(90deg);
+  }
+
+  @media (max-width: 899px) {
+    .detail__item {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .detail__body {
+      padding: 28px 28px 32px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .detail {
+      padding: 16px 12px;
+    }
+    .detail__title {
+      font-size: 28px;
+    }
+    .detail__summary {
+      font-size: var(--body-m-size);
+      line-height: var(--body-m-lh);
+      letter-spacing: 0;
+    }
+    .detail__body {
+      gap: 12px;
+      padding: 22px 20px 26px;
+    }
   }
 
   @media (max-width: 899px) {

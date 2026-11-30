@@ -17,6 +17,8 @@ export function initSections() {
   initScrollSpy(ScrollTrigger);
   initAmbient(gsap);
   initAboutPhoto(gsap);
+  initSignature(gsap);
+  initWorkDetail(gsap);
 }
 
 type Gsap = ReturnType<typeof initMotion>['gsap'];
@@ -60,7 +62,7 @@ function initStatement(gsap: Gsap) {
   if (!section || !words.length || lite) return; // lite keeps the static two-tone design
 
   const textPrimary = '#f3f6fb';
-  const textTertiary = '#6b7489';
+  const textTertiary = '#788297';
 
   gsap.set(words, { color: textTertiary, opacity: 0.45, filter: 'blur(6px)' });
 
@@ -358,4 +360,149 @@ function initAboutPhoto(gsap: Gsap) {
       },
     },
   );
+}
+
+/* ---------- Signature transition into Ask Bob (once, scrubbed) ----------
+   One fixed glow layer behind the transparent sections. As Ask Bob comes up it
+   grows from a small soft point in the centre to fill the screen, holds as the
+   section's background, then fades out as Motion arrives. */
+function initSignature(gsap: Gsap) {
+  const layer = document.querySelector<HTMLElement>('[data-signature]');
+  const glow = document.querySelector<HTMLElement>('[data-signature-glow]');
+  const section = document.getElementById('ask');
+  if (!layer || !glow || !section || lite) return; // lite keeps the static glow
+
+  document.documentElement.classList.add('signature-live');
+  gsap.set(glow, { scale: 0.18, opacity: 0 });
+
+  // Grow: from when the section's top enters until it's near the top
+  gsap
+    .timeline({
+      scrollTrigger: {
+        trigger: section,
+        start: 'top 100%',
+        end: 'top 10%',
+        scrub: 0.6,
+      },
+    })
+    .to(glow, { opacity: 1, duration: 0.35, ease: 'power1.in' }, 0)
+    .to(glow, { scale: 1, duration: 1, ease: 'power2.inOut' }, 0);
+
+  // Leave: dissolve outward as the section scrolls away
+  gsap.fromTo(
+    glow,
+    { opacity: 1 },
+    {
+      opacity: 0,
+      scale: 1.15,
+      ease: 'power1.in',
+      immediateRender: false,
+      scrollTrigger: {
+        trigger: section,
+        start: 'bottom 90%',
+        end: 'bottom 20%',
+        scrub: 0.6,
+      },
+    },
+  );
+
+  // Hide the layer entirely when it's not in play (saves compositing)
+  initMotion().ScrollTrigger.create({
+    trigger: section,
+    start: 'top 100%',
+    end: 'bottom 20%',
+    onToggle: (self) => gsap.set(layer, { visibility: self.isActive ? 'visible' : 'hidden' }),
+  });
+}
+
+/* ---------- Work card → detail view ----------
+   Native <dialog> (focus trap, Escape, inert page). Opens with a soft expand
+   from the clicked card; closes with a short fade back. Reduced motion: 150 ms
+   fade. Focus returns to the card that opened it. */
+function initWorkDetail(gsap: Gsap) {
+  const dialog = document.querySelector<HTMLDialogElement>('[data-detail]');
+  const panel = dialog?.querySelector<HTMLElement>('[data-detail-panel]');
+  const scrim = dialog?.querySelector<HTMLElement>('[data-detail-scrim]');
+  if (!dialog || !panel || !scrim || typeof dialog.showModal !== 'function') return;
+
+  const items = [...dialog.querySelectorAll<HTMLElement>('[data-detail-item]')];
+  let trigger: HTMLElement | null = null;
+  let closing = false;
+
+  const open = (slug: string, from: HTMLElement) => {
+    const item = items.find((i) => i.dataset.detailItem === slug);
+    if (!item) return;
+    trigger = from;
+    items.forEach((i) => (i.hidden = i !== item));
+    dialog.setAttribute('aria-labelledby', `detail-title-${slug}`);
+
+    getLenis()?.stop();
+    document.documentElement.classList.add('has-modal');
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    gsap.killTweensOf([panel, scrim]);
+
+    if (reducedMotion) {
+      gsap.fromTo([scrim, panel], { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'none' });
+      return;
+    }
+
+    // Expand from the card: start a little smaller, shifted toward the card
+    const card = from.closest('.work-card') ?? from;
+    const c = card.getBoundingClientRect();
+    const p = panel.getBoundingClientRect();
+    const dx = (c.left + c.width / 2 - (p.left + p.width / 2)) * 0.35;
+    const dy = (c.top + c.height / 2 - (p.top + p.height / 2)) * 0.35;
+    const scale = gsap.utils.clamp(0.82, 0.96, c.width / p.width);
+
+    gsap.fromTo(scrim, { opacity: 0 }, { opacity: 1, duration: 0.6, ease: 'power2.out' });
+    gsap.fromTo(
+      panel,
+      { opacity: 0, x: dx, y: dy, scale },
+      { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.8, ease: 'expo.out', clearProps: 'transform' },
+    );
+    gsap.fromTo(
+      item.querySelectorAll('[data-detail-fade]'),
+      { opacity: 0, y: 12 },
+      { opacity: 1, y: 0, duration: 0.8, stagger: 0.06, delay: 0.15, ease: 'expo.out' },
+    );
+  };
+
+  const finish = () => {
+    dialog.close();
+    document.documentElement.classList.remove('has-modal');
+    getLenis()?.start();
+    gsap.set([panel, scrim], { clearProps: 'all' });
+    trigger?.focus({ preventScroll: true });
+    closing = false;
+  };
+
+  const close = () => {
+    if (!dialog.open || closing) return;
+    closing = true;
+    if (reducedMotion) {
+      gsap.to([scrim, panel], { opacity: 0, duration: 0.15, ease: 'none', onComplete: finish });
+      return;
+    }
+    gsap.to(scrim, { opacity: 0, duration: 0.4, ease: 'power2.in' });
+    gsap.to(panel, {
+      opacity: 0,
+      y: 12,
+      scale: 0.98,
+      duration: 0.35,
+      ease: 'power2.in',
+      onComplete: finish,
+    });
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('[data-open-project]').forEach((btn) => {
+    btn.addEventListener('click', () => open(btn.dataset.openProject!, btn));
+  });
+  dialog.querySelector('[data-detail-close]')?.addEventListener('click', close);
+  scrim.addEventListener('click', close);
+  // Escape: animate out instead of the instant native close
+  dialog.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    close();
+  });
 }

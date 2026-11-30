@@ -150,6 +150,11 @@ const clips = motion.clips.map((c, i) => ({
     height: 100%;
     object-fit: cover;
   }
+  /* Dimmed slightly to match the project screenshots (light frames glare) */
+  .clip__poster :global(img),
+  .clip__video {
+    filter: brightness(0.92);
+  }
 
   /* Video sits on top of the poster and fades in once it's actually playing */
   .clip__video {

@@ -10,7 +10,7 @@
   --glass-active: rgba(255, 255, 255, 0.12);
   --text-primary: #f3f6fb;
   --text-secondary: #a0aabd;
-  --text-tertiary: #6b7489;
+  --text-tertiary: #788297; /* Figma #6B7489, lifted to pass 4.5:1 on every surface */
   --text-inverse: #05070d;
   --accent-blue: #3d7bff;
   --accent-cyan: #5ce1ff;

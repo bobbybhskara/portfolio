@@ -19,8 +19,10 @@ import ristek from '../assets/projects/ristek.png';
 interface Props {
   slug: string;
   title: string;
+  /** Detail view: bigger image candidates */
+  large?: boolean;
 }
-const { slug } = Astro.props;
+const { slug, large = false } = Astro.props;
 
 type Kind = 'browser' | 'phone' | 'video';
 const media: Record<string, { src: ImageMetadata; kind: Kind; light: boolean; alt: string }> = {
@@ -77,7 +79,13 @@ const bg = `radial-gradient(50% 50% at 50% 35%, rgb(${stops[0]}) 0%, rgb(${stops
 
 const isPhone = m.kind === 'phone';
 const widths = isPhone ? [180, 280, 360, 520] : [480, 720, 960, 1280];
-const sizes = isPhone ? '(max-width: 899px) 28vw, 13vw' : '(max-width: 899px) 70vw, 34vw';
+const sizes = large
+  ? isPhone
+    ? '(max-width: 767px) 28vw, 260px'
+    : '(max-width: 767px) 78vw, 740px'
+  : isPhone
+    ? '(max-width: 899px) 28vw, 13vw'
+    : '(max-width: 899px) 70vw, 34vw';
 ---
 
 <div class="media" style={`background:${bg}`}>

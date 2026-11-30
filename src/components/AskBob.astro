@@ -3,6 +3,12 @@ import { askBob } from '../data/content';
 ---
 
 <section class="ask" id="ask" aria-labelledby="ask-title" data-section="ask">
+  <!-- Signature transition: the blue glow grows from the centre to fill the
+       screen and becomes this section's background (scrubbed, sections.ts).
+       Without JS / in lite mode it's a static glow behind the section. -->
+  <div class="signature" aria-hidden="true" data-signature>
+    <span class="signature__glow" data-signature-glow></span>
+  </div>
   <div class="container ask__inner">
     <p class="ask__kicker label" data-reveal>
       <span class="ask__kicker-dot" aria-hidden="true"></span>
@@ -68,7 +74,49 @@ import { askBob } from '../data/content';
 <style>
   /* Figma 31:32 */
   .ask {
+    position: relative;
     padding: 120px 0 160px;
+  }
+  .ask__inner {
+    position: relative; /* above the static glow */
+  }
+
+  /* Static fallback: a large soft glow behind the section */
+  .signature {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  /* Live: one fixed full-screen layer between the page and the (transparent)
+     sections; GSAP scrubs its scale and opacity */
+  :global(html.signature-live) .signature {
+    position: fixed;
+    z-index: -1;
+    visibility: hidden;
+  }
+  .signature__glow {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 170vmax;
+    height: 170vmax;
+    margin: -85vmax 0 0 -85vmax;
+    border-radius: 50%;
+    /* Only gradient stops, no edge: blue core with a faint cyan heart, fading
+       to nothing well before the circle's rim */
+    background:
+      radial-gradient(closest-side, rgba(92, 225, 255, 0.1), rgba(92, 225, 255, 0) 22%),
+      radial-gradient(
+        closest-side,
+        rgba(30, 79, 224, 0.5) 0%,
+        rgba(30, 79, 224, 0.36) 22%,
+        rgba(30, 79, 224, 0.2) 40%,
+        rgba(30, 79, 224, 0.08) 58%,
+        rgba(30, 79, 224, 0) 76%
+      );
+    will-change: transform, opacity;
   }
 
   .ask__inner {

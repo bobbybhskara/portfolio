@@ -1,7 +1,8 @@
 ---
-import { Picture } from 'astro:assets';
-import bobCutout from '../assets/bob-cutout.png';
 import { hero, site } from '../data/content';
+import { heroImage, heroSizes } from '../data/heroImage';
+
+const photo = await heroImage();
 
 // Light streaks behind the photo (Figma 58:4 desktop, 58:40 mobile):
 // [x, y, width, height, blur, peak alpha] in frame pixels. The gradient runs
@@ -89,16 +90,32 @@ const streakStyle = ([x, y, w, h, blur, a]: Streak, i: number, cx: number) =>
   <!-- Photo: in front of the wordmark, moves 1× with the page -->
   <div class="hero__photo">
     <div class="hero__photo-inner" data-hero-photo>
-      <Picture
-        src={bobCutout}
-        alt={hero.photoAlt}
-        formats={['avif', 'webp']}
-        widths={[480, 800, 1200, 1600]}
-        sizes="(max-width: 767px) 110vw, (max-aspect-ratio: 4/5) 70vw, 56vw"
-        loading="eager"
-        fetchpriority="high"
-        class="hero__photo-img"
+      <!-- Tiny blurred placeholder shows at once; the full photo fades in over it -->
+      <img
+        class="hero__photo-lqip"
+        src={photo.lqip}
+        alt=""
+        aria-hidden="true"
+        width={photo.width}
+        height={photo.height}
       />
+      <picture>
+        <source type="image/avif" srcset={photo.avif.srcset} sizes={heroSizes} />
+        <source type="image/webp" srcset={photo.webp.srcset} sizes={heroSizes} />
+        <img
+          class="hero__photo-img"
+          src={photo.png.src}
+          srcset={photo.png.srcset}
+          sizes={heroSizes}
+          alt={hero.photoAlt}
+          width={photo.width}
+          height={photo.height}
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+          data-hero-photo-full
+        />
+      </picture>
     </div>
   </div>
 
@@ -301,9 +318,28 @@ const streakStyle = ([x, y, w, h, blur, a]: Streak, i: number, cx: number) =>
     inset: 0;
     will-change: transform, opacity;
   }
-  .hero__photo-inner :global(img) {
+  .hero__photo-inner img {
+    display: block;
     width: 100%;
     height: auto;
+  }
+  .hero__photo-lqip {
+    position: absolute;
+    inset: 0 0 auto 0;
+    filter: blur(calc(14 * var(--u)));
+    transition: opacity 700ms var(--ease-out);
+  }
+  /* Placeholder steps out once the full photo is in */
+  .hero__photo-inner:has(.is-loaded) .hero__photo-lqip {
+    opacity: 0;
+  }
+  /* Full photo cross-fades in over the placeholder once decoded */
+  .hero__photo-img {
+    position: relative;
+    transition: opacity 700ms var(--ease-out);
+  }
+  :global(html.js) .hero__photo-img:not(.is-loaded) {
+    opacity: 0;
   }
 
   /* Bottom fade — Figma 29:32 */

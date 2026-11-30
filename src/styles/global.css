@@ -30,7 +30,8 @@ html.lenis body {
 
 body {
   min-height: 100vh;
-  background: var(--bg-base);
+  /* no background here: html paints bg/base, so fixed layers at z-index -1
+     (the Ask Bob signature glow) can sit between the page and the sections */
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: var(--body-m-size);
@@ -69,6 +70,10 @@ button {
 :focus-visible {
   outline: 2px solid var(--accent-cyan);
   outline-offset: 3px;
+}
+/* Mouse clicks don't leave a ring behind; keyboard focus always shows one */
+:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .sr-only {
@@ -157,7 +162,8 @@ section[id] {
     border-color var(--dur-fast) var(--ease-out),
     background-color var(--dur-fast) var(--ease-out);
 }
-button.chip:hover {
+button.chip:hover,
+button.chip:focus-visible {
   color: var(--text-primary);
   border-color: var(--border-strong);
   background: var(--glass-active);
@@ -181,14 +187,16 @@ button.chip:hover {
   background: var(--text-primary);
   color: var(--text-inverse);
 }
-.btn--primary:hover {
+.btn--primary:hover,
+.btn--primary:focus-visible {
   background: #ffffff;
 }
 .btn--accent {
   background: var(--accent-orange);
   color: var(--text-inverse);
 }
-.btn--accent:hover {
+.btn--accent:hover,
+.btn--accent:focus-visible {
   background: var(--accent-orange-hover);
 }
 .btn--glass {
@@ -198,7 +206,8 @@ button.chip:hover {
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
-.btn--glass:hover {
+.btn--glass:hover,
+.btn--glass:focus-visible {
   background: var(--glass-active);
 }
 
@@ -339,4 +348,9 @@ html.js [data-hero-photo] {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Page behind an open modal doesn't scroll */
+html.has-modal {
+  overflow: hidden;
 }

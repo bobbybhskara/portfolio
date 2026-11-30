@@ -1,6 +1,6 @@
 # Bob Bhaskara — Portfolio v2
 
-Personal portfolio for Muhammad Eshan Bobby Bhaskara ("Bob"), Information Systems student at Universitas Indonesia. Audience: recruiters for Product / Product Ops and AI / Software Engineering internships. Tone: relaxed, semi-professional, honest. Site language: English only.
+Personal portfolio for Muhammad Eshan Bobby Bhaskara ("Bobby" on the site; "Bob" in "Hi, I'm Bob." and "Ask Bob"), Information Systems student at Universitas Indonesia. Audience: recruiters for Product / Product Ops and AI / Software Engineering internships. Tone: relaxed, semi-professional, honest. Site language: English only.
 
 ## Ground rules
 - This folder is the only project. Do not touch any other repo (especially the old Django `myportofolio`).
@@ -38,7 +38,7 @@ Colors (dark only):
 | glass/active | rgba(255,255,255,0.12) |
 | text/primary | #F3F6FB |
 | text/secondary | #A0AABD |
-| text/tertiary | #6B7489 |
+| text/tertiary | #788297 (Figma #6B7489, lifted for 4.5:1 contrast) |
 | text/inverse | #05070D |
 | accent/blue | #3D7BFF |
 | accent/cyan | #5CE1FF |
@@ -67,15 +67,18 @@ Ambient glows: Statement, Selected work, About and Motion each get one or two ve
 Film grain: a subtle fixed noise overlay over the whole page (`public/images/grain.png`, tiled, ~4% opacity, pointer-events none).
 
 ## Assets
-- `public/images/bob-cutout.png`: transparent full-body cutout of Bob (1882×3344), hero only. Show head to mid-thigh (top ~56% of the image), centered, in front of the glow and light streaks, fading out at the bottom.
-- `public/images/bob-about.jpg`: regular photo of Bob (1200×1800), About only. Full-bleed in the rounded About card at 2:3 (object-fit: cover), no glow inside the card, with a subtle dark gradient at the bottom (transparent → ~35% bg/base). Served as AVIF/WebP via `astro:assets` (copy in `src/assets/`).
+- `src/assets/bob-cutout.png`: transparent full-body cutout of Bob (1882×3344), hero only. Served via `src/data/heroImage.ts` (AVIF/WebP/PNG srcset shared with a `<head>` preload, fetchpriority high; phones get ~2× density at most, i.e. the ~960w file) plus a 20px inline WebP LQIP shown blurred at once and cross-faded to the full photo once decoded. Show head to mid-thigh (top ~56% of the image), centered, in front of the glow and light streaks, fading out at the bottom.
+- `src/assets/bob-about.jpg`: regular photo of Bob (1200×1800), About only. Full-bleed in the rounded About card at 2:3 (object-fit: cover), no glow inside the card, with a subtle dark gradient at the bottom (transparent → ~35% bg/base). Served as AVIF/WebP via `astro:assets`.
 - `public/images/grain.png`: tiled noise for the film-grain overlay.
-- `public/projects/`: project screenshots `veto.png`, `nanem.png`, `ngebedah-dunia.png`, `ristek.png` (originals). Optimized copies live in `src/assets/projects/` (VETO is pre-cropped there to the camera feed + truck, since the full screen is too dense at card size) and are served as AVIF/WebP.
-- `public/clips/`: `<slug>.mp4` muted loops and `<slug>.jpg` posters for `ristek-company-profile`, `bikuntracker-spot`, `ristalk-bumper`. Poster copies in `src/assets/clips/` are served as AVIF/WebP.
+- `src/assets/projects/`: project screenshots `veto.png` (pre-cropped to the camera feed + truck; the full screen is too dense at card size), `nanem.png`, `ngebedah-dunia.png`, `ristek.png`, served as AVIF/WebP.
+- `public/clips/<slug>.mp4`: muted loops; `src/assets/clips/<slug>.jpg`: their posters (AVIF/WebP), for `ristek-company-profile`, `bikuntracker-spot`, `ristalk-bumper`. Posters and loops are dimmed to brightness 0.92.
+- `public/og.jpg`: 1200×630 share image, a capture of the hero (`/?still` renders the final hero frame without the load animation; captured with headless Chrome).
+- `public/favicon.svg`.
+- Only referenced files are kept: optimized images live in `src/assets/`, `public/` holds just the grain, the clip loops, the share image and the favicon.
 - The CV PDF is not ready yet (see Placeholders).
 
 ## Page structure and copy (single page)
-1. **Nav** — left: "Bob Bhaskara". Center: glass pill with links Work, About, Motion, Ask Bob. Right: white pill button "Contact Bob".
+1. **Nav** — left: "Bobby Bhaskara". Center: glass pill with links Work, About, Motion, Ask Bob. Right: white pill button "Contact Bob".
 2. **Hero** (100vh) — giant "BOB" wordmark as a faint background layer (vertical gradient ~22% blue-white → 0, BEHIND the glow; it reads as depth, not a headline), blue glow with a slightly reduced cyan core, soft vertical light streaks (thin, blurred, blue → orange, strongest near the center) and a warm orange glow at the base under the photo, then Bob's photo in front. Bottom-left: "Builds products.\nTells the story." plus small line "Information Systems · Universitas Indonesia". Bottom-right: Ask Bob input pill ("Ask Bob anything…", round white send button) with two suggestion chips above: "What did you build at the hackathon?", "How do you use AI?".
 3. **Statement** — centered, Heading/L, max width ~1040px: "Still early, but the rule stays the same: build things people actually need, and ask why before how." Revealed word by word on scroll (part before the colon is bright first).
 4. **Selected work** — header "Selected work", right side "Four projects. One decision each." 2×2 grid of equal-height cards, in this order:
@@ -99,7 +102,7 @@ Film grain: a subtle fixed noise overlay over the whole page (`public/images/gra
    - RISTALK Seminar bumper · 0:42 · https://youtu.be/GAuHJhbfEZk
    Each shows its poster first, then a muted loop; clicking opens the YouTube video in a new tab.
 8. **Contact** — "Let's build something." (gradient text), "Got a problem worth solving? Contact Bob, or ask Bob first." Buttons: "Contact Bob" (mailto:m.eshan.bobby@gmail.com), "Ask Bob". Links: LinkedIn (linkedin.com/in/bobbybhaskara), GitHub (github.com/bobbybhskara), CV (`/cv.pdf`), email.
-9. **Footer** — "© 2026 Bob Bhaskara", "Built in Depok, Indonesia", "Lap 00:42.31" (live timer easter egg).
+9. **Footer** — "© 2026 Bobby Bhaskara", "Built in Depok, Indonesia", "Lap 00:42.31" (live timer easter egg).
 
 Put all project, experience, and link content in one data file (e.g. `src/data/content.ts`) so it can be swapped without touching components.
 
@@ -108,13 +111,13 @@ Put all project, experience, and link content in one data file (e.g. `src/data/c
 
 ## Motion spec (from Figma page "03 Notes")
 Default easing power3.out. Respect `prefers-reduced-motion`: everything becomes instant or a 150 ms fade, no parallax/scrub.
-- **Page load (hero):** starts only after the hero photo has decoded (`img.decode()`) and fonts are ready (`document.fonts.ready`), max 3 s wait; everything stays hidden in CSS until then. Slow and soft: durations 1.2–1.8 s, movement 8–12px, power2.out / expo.out, nothing pops. Glow fades/scales in 0.92→1 (0–1.8 s) → faint "BOB" rises 12px with blur 8→0 (0.2–1.8 s) → light streaks and warm glow fade in (0.4–2.4 s) → photo, as a dark silhouette (brightness 0.15, saturation 0.6), fades in (0.5–1.9 s) while rising 12px (0.5–2.3 s) → photo gets "lit": brightness and saturation ease up over 1.8 s (0.8–2.6 s, power2.inOut), like stage lights → tagline and Ask Bob fade up 10px, 150 ms stagger (from 1.4 s) → nav last and slowest, 8px over 1.6 s (from 1.8 s). Reduced motion: everything is a 150 ms fade.
+- **Page load (hero):** starts once the full hero photo has decoded (`img.decode()`) and fonts are ready (`document.fonts.ready`), or after 1.2 s at most, with the blurred LQIP standing in until the full photo cross-fades over it; everything stays hidden in CSS until the start. Slow and soft: durations 1.2–1.8 s, movement 8–12px, power2.out / expo.out, nothing pops. Glow fades/scales in 0.92→1 (0–1.8 s) → faint "BOB" rises 12px with blur 8→0 (0.2–1.8 s) → light streaks and warm glow fade in (0.4–2.4 s) → photo, as a dark silhouette (brightness 0.15, saturation 0.6), fades in (0.5–1.9 s) while rising 12px (0.5–2.3 s) → photo gets "lit": brightness and saturation ease up over 1.8 s (0.8–2.6 s, power2.inOut), like stage lights → tagline and Ask Bob fade up 10px, 150 ms stagger (from 1.4 s) → nav last and slowest, 8px over 1.6 s (from 1.8 s). Reduced motion: everything is a 150 ms fade.
 - **Hero on scroll/cursor:** parallax (BOB 0.6×, photo 1×, glow + streaks 0.3×); BOB scales 1→0.9 and fades to 30% as the hero leaves; glow drifts slowly (12 s loop) and follows the cursor ±30px; light streaks drift in opacity very slowly (9–17 s each, static on reduced motion/lite); nav pill gains a border after 80px scroll.
 - **Ambient glows:** slow parallax, slower than the content (±80px across the section); static on reduced motion/lite.
 - **About photo:** gentle parallax inside its card on scroll (photo is 112% tall, moves ±4.5%); static on reduced motion/lite.
 - **Statement:** each word goes from dim + blur 6px to bright and sharp as it crosses the viewport center (scrubbed).
-- **Work cards:** enter rising 40px, stagger 100 ms; hover lifts 6px, brightens the glow, plays the muted clip; click expands into a detail view (can come later).
-- **Signature transition (once):** before Ask Bob, the blue glow grows from the center to fill the screen and becomes the Ask Bob background (scrubbed).
+- **Work cards:** enter rising 40px, stagger 100 ms; hover/focus lifts 6px, brightens the glow, nudges the device up; keyboard focus draws a cyan ring around the whole card. Click (or Enter) opens a detail view: a native modal `<dialog>` with the large screenshot, meta, title, summary and key decision. It expands softly from the clicked card (scale ≥0.82 → 1, drifts in from the card's direction, 0.8 s expo.out; text fades up with a 60 ms stagger) over a blurred dark scrim; Escape, the close button or the scrim fade it out (0.35 s) and return focus to the card. Reduced motion: 150 ms fade.
+- **Signature transition (once):** one fixed, edge-less radial glow layer behind the transparent sections. As Ask Bob enters, it grows from the center (scale 0.18 → 1, opacity 0 → 1) to fill the screen, holds as the Ask Bob background, then dissolves outward as Motion arrives (all scrubbed). Lite mode / no JS: a static glow behind Ask Bob.
 - **Ask Bob:** answers stream in word by word; suggestion chips fill and send.
 - **Motion clips:** poster first; the video source is attached only ~400px before the clip reaches the viewport; autoplay muted + playsinline in view (fades in over the poster), pause out of view. Reduced motion: posters only, no autoplay.
 - **Contact:** headline gradient slowly shifts (8 s loop); buttons have a subtle magnetic pull (max 8px).
@@ -123,7 +126,7 @@ Default easing power3.out. Respect `prefers-reduced-motion`: everything becomes 
 ## Quality bar
 - Responsive: 1440 → 1024 → 768 → 390. Mobile follows the Figma mobile frame (stacked cards, full-width buttons, sticky-free).
 - Accessibility: semantic HTML, visible focus states, alt text, contrast ≥ 4.5:1 for body text, keyboard-usable Ask Bob.
-- Performance: Lighthouse ≥ 90 on mobile; lazy-load media; optimize the photo (WebP/AVIF with PNG fallback).
+- Performance: Lighthouse ≥ 90 on mobile (last run: Performance 99, Accessibility 100, Best Practices 100, SEO 100); lazy-load media; optimize the photo (WebP/AVIF with PNG fallback).
 
 ## Phases
 1. Setup (Astro, fonts, tokens, Lenis, GSAP) + Nav + Hero with its load and scroll animations. Stop and show the result.

@@ -3,8 +3,9 @@ import { initMotion, lite, reducedMotion, hasFinePointer } from './motion';
 /**
  * Hero motion (Figma "03 Notes" › Page load · Hero, Hero · scroll and cursor).
  *
- * Load (starts once the photo has decoded and the fonts are ready, so nothing
- * can appear before its fade; soft eases, 8–12px of movement, nothing pops):
+ * Load (starts once the photo has decoded and the fonts are ready, or after
+ * 1.2s at most with the blurred placeholder standing in; soft eases, 8–12px of
+ * movement, nothing pops):
  *   glow 0–1.8s › BOB (faint depth layer) 0.2–1.8s › light streaks + warm glow
  *   0.4–2.4s › photo: dark silhouette fades in 0.5–1.9s while rising 12px
  *   0.5–2.3s, then is "lit" (brightness 0.15→1, saturation 0.6→1) 0.8–2.6s ›
@@ -30,7 +31,7 @@ export function initHero() {
   const bob = q('[data-hero-bob]');
   const bobScroll = q('[data-hero-bob-scroll]');
   const photo = q('[data-hero-photo]');
-  const photoImg = q<HTMLImageElement>('[data-hero-photo] img');
+  const photoImg = q<HTMLImageElement>('[data-hero-photo-full]');
   const nav = document.querySelector<HTMLElement>('[data-nav]');
 
   const heroFades = [...hero.querySelectorAll<HTMLElement>('[data-load-fade]')];
@@ -89,9 +90,10 @@ export function initHero() {
       );
   };
 
-  // Hard refresh: the photo may still be downloading when this runs. Wait for
-  // it to decode (and for the fonts, so the tagline doesn't reflow mid-fade);
-  // CSS keeps everything hidden meanwhile. Never wait longer than 3s.
+  // Hard refresh: the full photo may still be downloading. A blurred inline
+  // placeholder (LQIP) is already in place, so wait at most ~1.2s for the full
+  // photo (and the fonts, so the tagline doesn't reflow mid-fade), then start
+  // anyway; the full photo cross-fades over the placeholder whenever it lands.
   const photoReady = photoImg
     ? photoImg.decode().catch(
         () =>
@@ -102,8 +104,10 @@ export function initHero() {
           }),
       )
     : Promise.resolve();
+  photoReady.then(() => photoImg?.classList.add('is-loaded'));
+
   const fontsReady = document.fonts?.ready ?? Promise.resolve();
-  const timeout = new Promise((res) => setTimeout(res, 3000));
+  const timeout = new Promise((res) => setTimeout(res, 1200));
   Promise.race([Promise.all([photoReady, fontsReady]), timeout]).then(() =>
     requestAnimationFrame(playLoad),
   );
