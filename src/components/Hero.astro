@@ -265,26 +265,9 @@ import { hero, site } from '../data/content';
     justify-content: flex-end;
     gap: 8px;
   }
-  .chip {
-    padding: 8px 14px;
-    border-radius: var(--radius-pill);
-    background: var(--glass-fill);
-    border: 1px solid var(--border-subtle);
-    font-size: var(--body-s-size);
-    line-height: var(--body-s-lh);
-    color: var(--text-secondary);
-    white-space: nowrap;
+  .hero-ask .chip {
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    transition:
-      color var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out),
-      background-color var(--dur-fast) var(--ease-out);
-  }
-  .chip:hover {
-    color: var(--text-primary);
-    border-color: var(--border-strong);
-    background: var(--glass-active);
   }
 
   .hero-ask__field {

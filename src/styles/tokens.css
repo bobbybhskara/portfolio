@@ -76,14 +76,17 @@
 @media (max-width: 1023px) {
   :root {
     --page-margin: 40px;
+    --heading-l-size: 48px;
     --heading-m-size: 32px;
   }
 }
 
+/* Mobile sizes from the Figma mobile frame (32:2) */
 @media (max-width: 767px) {
   :root {
     --page-margin: 24px;
     --radius-card: 24px;
+    --heading-l-size: 40px;
     --heading-m-size: 30px;
   }
 }

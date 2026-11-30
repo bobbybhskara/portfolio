@@ -1,0 +1,166 @@
+---
+import { work } from '../data/content';
+import ProjectMedia from './ProjectMedia.astro';
+---
+
+<section class="work" id="work" aria-labelledby="work-title" data-section="work">
+  <div class="container">
+    <header class="section-head" data-reveal>
+      <h2 class="h-l" id="work-title">{work.heading}</h2>
+      <p class="section-head__sub">{work.sub}</p>
+    </header>
+
+    <ul class="work__grid" role="list">
+      {
+        work.projects.map((p) => (
+          <li class="work__item" data-card>
+            <article class="work-card" aria-labelledby={`project-${p.slug}`}>
+              <ProjectMedia slug={p.slug} title={p.title} />
+              <div class="work-card__info">
+                <div class="work-card__title-row">
+                  <h3 class="work-card__title" id={`project-${p.slug}`}>
+                    {p.title}
+                  </h3>
+                  <p class="work-card__meta">{p.meta}</p>
+                </div>
+                <p class="work-card__summary">{p.summary}</p>
+                <div class="work-card__decision">
+                  <p class="work-card__decision-label label">{work.decisionLabel}</p>
+                  <p class="work-card__decision-text">{p.decision}</p>
+                </div>
+              </div>
+            </article>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  /* Figma 30:4 */
+  .work {
+    padding: 40px 0 160px;
+  }
+
+  .work__grid {
+    list-style: none;
+    padding: 0;
+    margin-top: 56px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr; /* equal-height cards */
+    gap: 24px;
+  }
+
+  .work__item {
+    display: flex;
+  }
+
+  .work-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    transition:
+      transform 250ms var(--ease-out),
+      border-color 250ms var(--ease-out);
+  }
+  .work-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--border-strong);
+  }
+
+  .work-card__info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 28px 32px 32px;
+  }
+
+  .work-card__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 16px;
+    row-gap: 4px;
+  }
+  .work-card__title {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+  }
+  .work-card__meta {
+    font-size: var(--body-s-size);
+    line-height: var(--body-s-lh);
+    color: var(--text-tertiary);
+  }
+
+  .work-card__summary {
+    font-size: var(--body-m-size);
+    line-height: var(--body-m-lh);
+    color: var(--text-secondary);
+  }
+
+  .work-card__decision {
+    display: flex;
+    gap: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 14px;
+  }
+  .work-card__decision-label {
+    flex: none;
+    width: 104px;
+    color: var(--accent-cyan);
+  }
+  .work-card__decision-text {
+    flex: 1;
+    line-height: 1.5;
+    color: var(--text-primary);
+  }
+
+  @media (max-width: 899px) {
+    .work__grid {
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: auto;
+    }
+  }
+
+  /* Mobile — Figma 32:25 / 32:27 */
+  @media (max-width: 767px) {
+    .work {
+      padding: 24px 0 96px;
+    }
+    .work__grid {
+      margin-top: 24px;
+    }
+    .work-card__info {
+      gap: 10px;
+      padding: 20px 20px 22px;
+    }
+    .work-card__title-row {
+      flex-direction: column;
+      align-items: flex-start;
+      row-gap: 10px;
+    }
+    .work-card__title {
+      font-size: 22px;
+    }
+    .work-card__decision {
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 12px;
+    }
+    .work-card__decision-label {
+      width: auto;
+    }
+  }
+</style>

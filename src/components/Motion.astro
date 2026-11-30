@@ -1,0 +1,205 @@
+---
+/**
+ * Video work (Figma 31:63). Each clip shows a gradient poster until a loop
+ * file is added at public/clips/<slug>.mp4; then it plays muted while in view.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { motion } from '../data/content';
+
+// Poster gradients from the Figma placeholders (top-left tint → surface)
+const posters: Record<string, string> = {
+  'ristek-company-profile': '#1e4fe0',
+  'bikuntracker-spot': '#0e5a73',
+  'ngebedah-dunia-short': '#2b2f8f',
+};
+
+const clips = motion.clips.map((c) => ({
+  ...c,
+  video: fs.existsSync(path.join(process.cwd(), 'public', 'clips', `${c.slug}.mp4`))
+    ? `/clips/${c.slug}.mp4`
+    : null,
+  tint: posters[c.slug] ?? '#1e4fe0',
+  // Only a real link once the full video URL is filled in content.ts
+  linkable: Boolean(c.href && c.href !== '#'),
+}));
+---
+
+<section class="motion" id="motion" aria-labelledby="motion-title" data-section="motion">
+  <div class="container">
+    <header class="section-head" data-reveal>
+      <h2 class="h-l" id="motion-title">{motion.heading}</h2>
+      <p class="section-head__sub">{motion.sub}</p>
+    </header>
+
+    <ul class="motion__row" role="list">
+      {
+        clips.map((c) => {
+          const El = c.linkable ? 'a' : 'div';
+          return (
+          <li class:list={['clip', `clip--${c.format}`]} data-reveal>
+            <El
+              class="clip__link"
+              href={c.linkable ? c.href : undefined}
+              target={c.linkable ? '_blank' : undefined}
+              rel={c.linkable ? 'noopener' : undefined}
+              aria-label={c.linkable ? `${motion.playLabel}: ${c.title} (${c.duration})` : undefined}
+            >
+              <span class="clip__media" style={`--tint:${c.tint}`}>
+                {c.video && (
+                  <video
+                    class="clip__video"
+                    src={c.video}
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                    aria-hidden="true"
+                    data-clip-video
+                  />
+                )}
+                <span class="clip__play" aria-hidden="true">
+                  <svg viewBox="0 0 18 22" width="18" height="22">
+                    <path d="M0 0 L18 11 L0 22 Z" fill="currentColor" />
+                  </svg>
+                </span>
+              </span>
+              <span class="clip__caption">
+                <span class="clip__title">{c.title}</span>
+                <span class="clip__duration">{c.duration}</span>
+              </span>
+            </El>
+          </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .motion {
+    padding: 80px 0 160px;
+  }
+
+  /* 744 / 244 / 244 columns at 1440 — same heights via aspect ratios */
+  .motion__row {
+    list-style: none;
+    padding: 0;
+    margin-top: 56px;
+    display: grid;
+    grid-template-columns: minmax(0, 744fr) minmax(0, 244fr) minmax(0, 244fr);
+    gap: 24px;
+  }
+
+  .clip__link {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    border-radius: 24px;
+  }
+
+  .clip__media {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 24px;
+    background: linear-gradient(150deg, var(--tint) 0%, #0b0f19 70%);
+    transition: transform 400ms var(--ease-out);
+  }
+  .clip--wide .clip__media {
+    aspect-ratio: 744 / 434;
+  }
+  .clip--short .clip__media {
+    aspect-ratio: 9 / 16;
+  }
+  .clip__link:hover .clip__media {
+    transform: translateY(-4px);
+  }
+
+  .clip__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .clip__play {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    padding-left: 4px;
+    border-radius: 50%;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition:
+      background-color 250ms var(--ease-out),
+      opacity 250ms var(--ease-out);
+  }
+  .clip__link:hover .clip__play {
+    background: rgba(255, 255, 255, 0.22);
+  }
+  :global(.clip__media.is-playing) .clip__play {
+    opacity: 0;
+  }
+
+  .clip__caption {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .clip__title {
+    font-size: var(--body-m-size);
+    line-height: var(--body-m-lh);
+    color: var(--text-primary);
+  }
+  .clip__duration {
+    font-size: var(--body-s-size);
+    line-height: var(--body-s-lh);
+    color: var(--text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 1023px) {
+    .clip__play {
+      width: 52px;
+      height: 52px;
+    }
+  }
+
+  /* Mobile — Figma 32:120: wide clip full width, two Shorts side by side */
+  @media (max-width: 767px) {
+    .motion {
+      padding: 64px 0 96px;
+    }
+    .motion__row {
+      margin-top: 24px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 12px;
+    }
+    .clip--wide {
+      grid-column: 1 / -1;
+    }
+    .clip--wide .clip__media {
+      aspect-ratio: 16 / 9;
+    }
+    .clip__media {
+      border-radius: 20px;
+    }
+    .clip__link {
+      gap: 10px;
+    }
+    .clip__title {
+      font-size: var(--body-s-size);
+      line-height: var(--body-s-lh);
+    }
+  }
+</style>

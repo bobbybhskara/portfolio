@@ -43,6 +43,7 @@ export function initMotion() {
   if (lite) document.documentElement.classList.add('is-lite');
 
   if (!lite) {
+    // Anchor jumps honour each section's scroll-margin-top (clears the fixed nav)
     lenis = new Lenis({ autoRaf: false, anchors: true, lerp: 0.1 });
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add((time) => lenis?.raf(time * 1000));
@@ -50,6 +51,10 @@ export function initMotion() {
   }
 
   return { gsap, ScrollTrigger, lenis };
+}
+
+export function getLenis() {
+  return lenis;
 }
 
 export { gsap, ScrollTrigger };

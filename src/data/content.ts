@@ -45,6 +45,7 @@ export const hero = {
 export const statement = {
   lead: 'Still early, but the rule stays the same:',
   rest: 'build things people actually need, and ask why before how.',
+  breakAfter: 'need,', // desktop line break, as in Figma 30:3
 };
 
 export type Project = {
@@ -114,8 +115,15 @@ export const about = {
 export const askBob = {
   kicker: 'Ask Bob',
   heading: 'Skip the CV. Just ask.',
+  // Kept together on one line each when the heading wraps (mobile)
+  headingLines: ['Skip the CV.', 'Just ask.'],
+  inputLabel: 'Ask Bob about my work',
+  sendLabel: 'Send question',
+  // Phase 4 wires this up. Until then the mock only fills the input.
+  pendingNote: "Ask Bob isn't live yet. The example above shows how it will answer.",
   sub: "Ask Bob answers from my actual work. If it doesn't know, it says so.",
   placeholder: 'Ask anything about my work…',
+  placeholderShort: 'Ask anything…', // mobile (Figma 32:112)
   example: {
     question: 'What did you build at the hackathon?',
     answer:
@@ -125,18 +133,28 @@ export const askBob = {
   suggestions: ['How do you use AI?', 'What are you looking for next?', 'Show me your video work'],
 };
 
+export type Clip = {
+  slug: string; // loop file goes in public/clips/<slug>.mp4
+  title: string;
+  format: 'wide' | 'short';
+  duration: string; // from the Figma design — confirm against the real videos
+  href: string; // link to the full video (placeholder until it's uploaded)
+};
+
 export const motion = {
   heading: 'I also cut video.',
   sub: 'Company profiles, launch spots, and Shorts.',
+  playLabel: 'Watch',
   clips: [
-    { slug: 'ristek-company-profile', title: 'RISTEK Company Profile', ratio: '16:9', href: '#' },
-    { slug: 'bikuntracker-spot', title: 'BikunTracker spot', ratio: '9:16', href: '#' },
-    { slug: 'ngebedah-dunia-short', title: 'Ngebedah Dunia Short', ratio: '9:16', href: '#' },
-  ],
+    { slug: 'ristek-company-profile', title: 'RISTEK Company Profile', format: 'wide', duration: '2:04', href: '#' },
+    { slug: 'bikuntracker-spot', title: 'BikunTracker spot', format: 'short', duration: '0:30', href: '#' },
+    { slug: 'ngebedah-dunia-short', title: 'Ngebedah Dunia Short', format: 'short', duration: '0:45', href: '#' },
+  ] satisfies Clip[],
 };
 
 export const contact = {
   heading: "Let's build something.",
+  headingLines: ["Let's build", 'something.'],
   sub: 'Got a problem worth solving? Contact Bob, or ask Bob first.',
   primary: { label: 'Contact Bob', href: links.mailto },
   secondary: { label: 'Ask Bob', href: '#ask' },
@@ -151,5 +169,7 @@ export const contact = {
 export const footer = {
   copyright: '© 2026 Bob Bhaskara',
   location: 'Built in Depok, Indonesia',
+  locationShort: 'Built in Depok', // mobile footer line
   lapPrefix: 'Lap',
+  lapLabel: 'Time on this page',
 };

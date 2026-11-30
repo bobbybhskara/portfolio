@@ -1,0 +1,208 @@
+---
+import { Picture } from 'astro:assets';
+import bobCutout from '../assets/bob-cutout.png';
+import { about, hero } from '../data/content';
+---
+
+<section class="about" id="about" aria-labelledby="about-title" data-section="about">
+  <div class="container about__grid">
+    <p class="about__label label" data-reveal>{about.label}</p>
+
+    <!-- Figma 31:4 — 480×640 card, glow 420 circle, full-body cutout -->
+    <div class="about__stage" data-reveal>
+      <span class="about__glow" aria-hidden="true"></span>
+      <Picture
+        src={bobCutout}
+        alt={hero.photoAlt}
+        formats={['avif', 'webp']}
+        widths={[360, 720]}
+        sizes="(max-width: 767px) 240px, 350px"
+        loading="lazy"
+        class="about__photo"
+      />
+    </div>
+
+    <div class="about__copy">
+      <h2 class="h-l about__title" id="about-title" data-reveal>{about.heading}</h2>
+      <p class="body-l about__body" data-reveal>{about.body}</p>
+
+      <ul class="about__rows" role="list" data-reveal>
+        {
+          about.experience.map((e) => (
+            <li class="about__row">
+              <span class="about__role">{e.role}</span>
+              <span class="about__org">
+                {e.org}
+                <span class="about__sep" aria-hidden="true">
+                  {' · '}
+                </span>
+              </span>
+              <span class="about__year">{e.year}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Figma 31:2 */
+  .about {
+    padding: 80px 0 160px;
+  }
+
+  .about__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 480fr) minmax(0, 704fr);
+    /* Empty 1fr rows above/below keep the copy centered against the card */
+    grid-template-areas:
+      'stage .'
+      'stage label'
+      'stage copy'
+      'stage .';
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: clamp(40px, 6.67vw, 96px);
+    row-gap: 0;
+    align-items: start;
+  }
+
+  .about__label {
+    grid-area: label;
+    margin-bottom: 32px;
+    color: var(--accent-cyan);
+  }
+
+  .about__stage {
+    grid-area: stage;
+    align-self: center;
+    position: relative;
+    aspect-ratio: 480 / 640;
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    overflow: hidden;
+    container-type: inline-size;
+  }
+  .about__glow {
+    position: absolute;
+    left: 6.25%;
+    top: 21.875%;
+    width: 87.5%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--glow-deep);
+    filter: blur(13cqw);
+  }
+  .about__stage :global(img) {
+    position: absolute;
+    left: 13.75%;
+    top: 3.75%;
+    width: 72.7%;
+    height: auto;
+  }
+
+  .about__copy {
+    grid-area: copy;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    container-type: inline-size;
+  }
+
+  .about__rows {
+    list-style: none;
+    padding: 0;
+  }
+  .about__row {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 16px 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .about__role {
+    flex: none;
+    width: 280px;
+    font-size: var(--body-m-size);
+    line-height: var(--body-m-lh);
+    color: var(--text-primary);
+  }
+  .about__org {
+    flex: 1;
+    font-size: var(--body-m-size);
+    line-height: var(--body-m-lh);
+    color: var(--text-secondary);
+  }
+  .about__sep {
+    display: none;
+  }
+  .about__year {
+    flex: none;
+    font-size: var(--body-s-size);
+    line-height: var(--body-s-lh);
+    color: var(--text-tertiary);
+    white-space: nowrap;
+  }
+
+  /* Narrow copy column (tablet) and mobile: stacked rows, Figma 32:79 */
+  @container (max-width: 620px) {
+    .about__row {
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 14px 0;
+    }
+    .about__role {
+      width: 100%;
+    }
+    .about__org,
+    .about__year {
+      flex: none;
+      font-size: var(--body-s-size);
+      line-height: var(--body-s-lh);
+      color: var(--text-tertiary);
+    }
+    .about__sep {
+      display: inline;
+    }
+  }
+
+  /* Mobile — Figma 32:71: label, photo card, heading, body, rows */
+  @media (max-width: 767px) {
+    .about {
+      padding: 64px 0 96px;
+    }
+    .about__grid {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'label' 'stage' 'copy';
+      grid-template-rows: none;
+      row-gap: 24px;
+    }
+    .about__label {
+      margin-bottom: 0;
+    }
+    .about__stage {
+      aspect-ratio: auto;
+      height: 440px;
+    }
+    .about__glow {
+      left: calc(50% - 150px);
+      top: 99px;
+      width: 300px;
+      filter: blur(45px);
+    }
+    .about__stage :global(img) {
+      left: calc(50% - 118px);
+      top: 15px;
+      width: 236px;
+    }
+    .about__copy {
+      gap: 24px;
+    }
+    .about__body {
+      font-size: var(--body-m-size);
+      line-height: var(--body-m-lh);
+      letter-spacing: 0;
+    }
+  }
+</style>

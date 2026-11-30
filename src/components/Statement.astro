@@ -1,0 +1,68 @@
+---
+import { statement } from '../data/content';
+
+// Split into words so each can be revealed on scroll. The part before the
+// colon is marked "lead": it's bright in the static design and reveals first.
+const words = [
+  ...statement.lead.split(' ').map((w) => ({ w, lead: true })),
+  ...statement.rest.split(' ').map((w) => ({ w, lead: false })),
+];
+---
+
+<section class="statement" aria-label="Statement" data-statement>
+  <p class="statement__text h-l">
+    <span class="sr-only">{statement.lead} {statement.rest}</span>
+    <span aria-hidden="true">
+      {
+        words.map(({ w, lead }, i) => (
+          <>
+            <span class:list={['statement__word', { 'is-lead': lead }]} data-word>
+              {w}
+            </span>
+            {w === statement.breakAfter && <br class="statement__br" />}
+            {i < words.length - 1 && ' '}
+          </>
+        ))
+      }
+    </span>
+  </p>
+</section>
+
+<style>
+  /* Figma 30:2 — 200px vertical padding, 1040px measure, centered */
+  .statement {
+    padding: 200px var(--page-margin);
+    display: flex;
+    justify-content: center;
+  }
+
+  .statement__text {
+    max-width: 1040px;
+    text-align: center;
+    color: var(--text-tertiary);
+  }
+
+  /* Static (no-JS / lite) state matches the Figma frame */
+  .statement__word {
+    display: inline-block;
+  }
+  .statement__word.is-lead {
+    color: var(--text-primary);
+  }
+
+  @media (max-width: 767px) {
+    .statement__br {
+      display: none;
+    }
+    .statement {
+      padding: 96px var(--page-margin);
+    }
+    /* Figma 32:24 — Heading/M, left-aligned */
+    .statement__text {
+      font-size: var(--heading-m-size);
+      line-height: var(--heading-m-lh);
+      letter-spacing: var(--heading-m-ls);
+      text-align: left;
+    }
+  }
+</style>

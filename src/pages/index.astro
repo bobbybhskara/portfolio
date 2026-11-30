@@ -2,20 +2,30 @@
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
 import Hero from '../components/Hero.astro';
+import Statement from '../components/Statement.astro';
+import Work from '../components/Work.astro';
+import About from '../components/About.astro';
+import AskBob from '../components/AskBob.astro';
+import Motion from '../components/Motion.astro';
+import Contact from '../components/Contact.astro';
+import Footer from '../components/Footer.astro';
 ---
 
 <Base>
   <Nav />
   <main id="main">
     <Hero />
-    <!-- Phase 2: Statement, Selected work, About, Ask Bob, Motion, Contact, Footer.
-         Temporary spacer so the hero's scroll effects can be checked. -->
-    <div class="phase-spacer" aria-hidden="true"></div>
+    <Statement />
+    <Work />
+    <About />
+    <AskBob />
+    <Motion />
+    <Contact />
   </main>
+  <Footer />
 </Base>
 
-<style>
-  .phase-spacer {
-    height: 120vh;
-  }
-</style>
+<script>
+  import { initSections } from '../scripts/sections';
+  initSections();
+</script>

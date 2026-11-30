@@ -1,0 +1,171 @@
+---
+import { contact } from '../data/content';
+---
+
+<section class="contact" id="contact" aria-labelledby="contact-title" data-section="contact">
+  <span class="contact__glow" aria-hidden="true"></span>
+
+  <div class="container contact__inner">
+    <h2 class="contact__title" id="contact-title" data-reveal>
+      <span class="nowrap">{contact.headingLines[0]}</span>{' '}<span class="nowrap"
+        >{contact.headingLines[1]}</span
+      >
+    </h2>
+
+    <p class="body-l contact__sub" data-reveal>{contact.sub}</p>
+
+    <div class="contact__actions" data-reveal>
+      <a class="btn btn--primary contact__btn" href={contact.primary.href} data-magnetic>
+        {contact.primary.label}
+      </a>
+      <a class="btn btn--glass contact__btn" href={contact.secondary.href} data-magnetic>
+        {contact.secondary.label}
+      </a>
+    </div>
+
+    <ul class="contact__links" role="list" data-reveal>
+      {
+        contact.links.map((l) => (
+          <li class:list={{ 'contact__email-item': !l.external }}>
+            <a
+              class:list={['contact__link', { 'contact__link--email': !l.external }]}
+              href={l.href}
+              target={l.external ? '_blank' : undefined}
+              rel={l.external ? 'noopener' : undefined}
+            >
+              {l.label}
+              {l.external && (
+                <span class="contact__arrow" aria-hidden="true">
+                  {' '}↗
+                </span>
+              )}
+              {l.external && <span class="sr-only"> (opens in a new tab)</span>}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  /* Figma 31:89 */
+  .contact {
+    position: relative;
+    /* clip sideways only, so the blurred glow fades out softly at the top */
+    overflow-x: clip;
+    isolation: isolate;
+    padding: 200px 0 160px;
+  }
+
+  /* 900×520 glow at y 140, blur 200 */
+  .contact__glow {
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 140px;
+    width: min(900px, 90vw);
+    height: 520px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: var(--glow-deep);
+    filter: blur(100px);
+    pointer-events: none;
+  }
+
+  .contact__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+    text-align: center;
+  }
+
+  /* 112px, gradient white → #8FA3CC that slowly shifts (8s loop) */
+  .contact__title {
+    font-size: clamp(56px, 7.78vw, 112px);
+    font-weight: 700;
+    line-height: 0.96;
+    letter-spacing: -0.04em;
+    padding-bottom: 0.06em; /* keep descenders inside the clipped gradient */
+    background: linear-gradient(180deg, #f3f6fb 0%, #8fa3cc 50%, #f3f6fb 100%);
+    background-size: 100% 200%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: contact-gradient 8s ease-in-out infinite alternate;
+  }
+  @keyframes contact-gradient {
+    from {
+      background-position: 50% 0%;
+    }
+    to {
+      background-position: 50% 100%;
+    }
+  }
+
+  .contact__actions {
+    display: flex;
+    gap: 12px;
+  }
+
+  .contact__links {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 28px;
+  }
+  .contact__link {
+    font-size: var(--body-m-size);
+    line-height: var(--body-m-lh);
+    color: var(--text-secondary);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .contact__link:hover {
+    color: var(--text-primary);
+  }
+
+  /* Mobile — Figma 32:126 */
+  @media (max-width: 767px) {
+    .contact {
+      padding: 96px 0 64px;
+    }
+    .contact__glow {
+      top: 60px;
+      width: 420px;
+      height: 320px;
+      filter: blur(55px);
+    }
+    .contact__inner {
+      gap: 24px;
+    }
+    .contact__sub {
+      font-size: var(--body-m-size);
+      line-height: var(--body-m-lh);
+      letter-spacing: 0;
+    }
+    .contact__actions {
+      width: 100%;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .contact__btn {
+      width: 100%;
+      padding-block: 16px;
+    }
+    .contact__links {
+      gap: 24px;
+    }
+    /* Email drops to its own quieter line */
+    .contact__email-item {
+      flex-basis: 100%;
+    }
+    .contact__link--email {
+      font-size: var(--body-s-size);
+      line-height: var(--body-s-lh);
+      color: var(--text-tertiary);
+    }
+  }
+</style>
