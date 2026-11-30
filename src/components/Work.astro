@@ -3,7 +3,18 @@ import { work } from '../data/content';
 import ProjectMedia from './ProjectMedia.astro';
 ---
 
-<section class="work" id="work" aria-labelledby="work-title" data-section="work">
+<section class="work ambient-host" id="work" aria-labelledby="work-title" data-section="work">
+  <!-- Figma 60:3 + 60:4 / 60:8 + 60:9 -->
+  <span
+    class="ambient"
+    style="--x:-260;--y:293;--w:820;--h:560;--mx:-160;--my:387;--mw:360;--mh:320"
+    aria-hidden="true"
+    data-ambient></span>
+  <span
+    class="ambient ambient--warm"
+    style="--x:1000;--y:936;--w:620;--h:420;--mx:200;--my:1391.6;--mw:320;--mh:280"
+    aria-hidden="true"
+    data-ambient></span>
   <div class="container">
     <header class="section-head" data-reveal>
       <h2 class="h-l" id="work-title">{work.heading}</h2>
@@ -119,7 +130,7 @@ import ProjectMedia from './ProjectMedia.astro';
   .work-card__decision-label {
     flex: none;
     width: 104px;
-    color: var(--accent-cyan);
+    color: var(--accent-orange);
   }
   .work-card__decision-text {
     flex: 1;

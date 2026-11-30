@@ -101,6 +101,7 @@ export const work = {
 export const about = {
   label: 'About',
   heading: "Hi, I'm Bob.",
+  photoAlt: 'Bob Bhaskara leaning on a railing by the water, with a city skyline behind him',
   body: 'I study Information Systems at Universitas Indonesia and spend most of my time somewhere between code, video, and people. Most of what I do is translating between them: turning ideas into products, and products into stories people get. Lately, that means figuring out where AI actually saves people time, and where it just gets in the way.',
   experience: [
     { role: 'Marketing & Communications', org: 'RISTEK Fasilkom UI', year: '2026 — now' },

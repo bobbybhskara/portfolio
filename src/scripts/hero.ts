@@ -3,13 +3,15 @@ import { initMotion, lite, reducedMotion, hasFinePointer } from './motion';
 /**
  * Hero motion (Figma "03 Notes" › Page load · Hero, Hero · scroll and cursor).
  *
- * Load:   glow 0–900ms › BOB 200–1100ms ›
- *         photo fades in as a dark silhouette (opacity 400–1200ms), rising
- *         24px 400–1600ms, and is "lit" (brightness 0.15→1, saturation
- *         0.6→1) 600–2000ms ›
- *         tagline / Ask Bob / nav fade-up 16px, 80ms stagger, 1100–1600ms
- * Scroll: BOB 0.6×, photo 1×, glow 0.3×; BOB scales 1→0.9, fades to 30%
- * Cursor: glow follows ±30px; glow drifts on a 12s loop
+ * Load (starts once the photo has decoded and the fonts are ready, so nothing
+ * can appear before its fade; soft eases, 8–12px of movement, nothing pops):
+ *   glow 0–1.8s › BOB (faint depth layer) 0.2–1.8s › light streaks + warm glow
+ *   0.4–2.4s › photo: dark silhouette fades in 0.5–1.9s while rising 12px
+ *   0.5–2.3s, then is "lit" (brightness 0.15→1, saturation 0.6→1) 0.8–2.6s ›
+ *   tagline, Ask Bob 1.4s+ (10px, 1.2s, 150ms stagger) › nav last and slowest
+ *   1.8–3.4s (8px, 1.6s)
+ * Scroll: BOB 0.6×, photo 1×, glow + streaks 0.3×; BOB scales 1→0.9, fades
+ * Cursor: core glow follows ±30px and drifts on a 12s loop
  * Nav:    pill gains a border after 80px of scroll
  */
 export function initHero() {
@@ -23,55 +25,88 @@ export function initHero() {
   const glowDrift = q('[data-hero-glow-drift]');
   const glowFollow = q('[data-hero-glow-follow]');
   const glowScroll = q('[data-hero-glow-scroll]');
+  const streaks = q('[data-hero-streaks]');
+  const warm = q('[data-hero-warm]');
   const bob = q('[data-hero-bob]');
   const bobScroll = q('[data-hero-bob-scroll]');
   const photo = q('[data-hero-photo]');
+  const photoImg = q<HTMLImageElement>('[data-hero-photo] img');
   const nav = document.querySelector<HTMLElement>('[data-nav]');
 
-  // Tagline, Ask Bob, then nav (in that order, per the motion notes)
-  const fadeUps = [
-    ...hero.querySelectorAll<HTMLElement>('[data-load-fade]'),
-    ...(nav?.querySelectorAll<HTMLElement>('[data-load-fade]') ?? []),
-  ];
+  const heroFades = [...hero.querySelectorAll<HTMLElement>('[data-load-fade]')];
+  const navFades = [...(nav?.querySelectorAll<HTMLElement>('[data-load-fade]') ?? [])];
 
   /* ---------- Page load ---------- */
-  if (reducedMotion) {
-    gsap.set(photo, { filter: 'none' });
-    gsap.to([glowLoad, bob, photo, ...fadeUps], { opacity: 1, duration: 0.15, ease: 'none' });
-  } else {
+  const playLoad = () => {
+    if (reducedMotion) {
+      gsap.set(photo, { filter: 'none' });
+      gsap.to([glowLoad, streaks, warm, bob, photo, ...heroFades, ...navFades], {
+        opacity: 1,
+        duration: 0.15,
+        ease: 'none',
+      });
+      return;
+    }
+
     const tl = gsap.timeline({
+      defaults: { ease: 'power2.out' },
       onComplete: () => {
         // Drop the filters so the photo and wordmark don't stay on filter layers
         gsap.set([bob, photo], { filter: 'none' });
       },
     });
 
-    tl.fromTo(glowLoad, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.9 }, 0)
+    tl.fromTo(glowLoad, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 1.8 }, 0)
       .fromTo(
         bob,
-        { opacity: 0, y: 40, filter: 'blur(12px)' },
-        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.9 },
+        { opacity: 0, y: 12, filter: 'blur(8px)' },
+        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.6, ease: 'expo.out' },
         0.2,
       )
-      // Photo: a dark silhouette fades in and rises, overlapping BOB…
-      // (opacity settles before the light comes up, so it reads as a solid
-      // dark shape rather than a see-through one over the white wordmark)
-      .fromTo(photo, { opacity: 0 }, { opacity: 1, duration: 0.8, ease: 'power2.out' }, 0.4)
-      .fromTo(photo, { y: 24 }, { y: 0, duration: 1.2, ease: 'power2.out' }, 0.4)
-      // …then gets "lit" as the glow behind it comes up, like stage lights
+      .fromTo([streaks, warm], { opacity: 0 }, { opacity: 1, duration: 2, ease: 'power1.inOut' }, 0.4)
+      // Photo: a dark silhouette fades in and rises…
+      .fromTo(photo, { opacity: 0 }, { opacity: 1, duration: 1.4 }, 0.5)
+      .fromTo(photo, { y: 12 }, { y: 0, duration: 1.8, ease: 'expo.out' }, 0.5)
+      // …then gets "lit" as the light behind it comes up, like stage lights
       .fromTo(
         photo,
         { filter: 'brightness(0.15) saturate(0.6)' },
-        { filter: 'brightness(1) saturate(1)', duration: 1.4, ease: 'power2.inOut' },
-        0.6,
+        { filter: 'brightness(1) saturate(1)', duration: 1.8, ease: 'power2.inOut' },
+        0.8,
       )
       .fromTo(
-        fadeUps,
-        { opacity: 0, y: 16 },
-        { opacity: 1, y: 0, duration: 0.5, stagger: 0.08 },
-        1.1,
+        heroFades,
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 1.2, stagger: 0.15, ease: 'expo.out' },
+        1.4,
+      )
+      // Nav last and slowest
+      .fromTo(
+        navFades,
+        { opacity: 0, y: 8 },
+        { opacity: 1, y: 0, duration: 1.6, stagger: 0.12, ease: 'expo.out' },
+        1.8,
       );
-  }
+  };
+
+  // Hard refresh: the photo may still be downloading when this runs. Wait for
+  // it to decode (and for the fonts, so the tagline doesn't reflow mid-fade);
+  // CSS keeps everything hidden meanwhile. Never wait longer than 3s.
+  const photoReady = photoImg
+    ? photoImg.decode().catch(
+        () =>
+          new Promise<void>((res) => {
+            if (photoImg.complete) return res();
+            photoImg.addEventListener('load', () => res(), { once: true });
+            photoImg.addEventListener('error', () => res(), { once: true });
+          }),
+      )
+    : Promise.resolve();
+  const fontsReady = document.fonts?.ready ?? Promise.resolve();
+  const timeout = new Promise((res) => setTimeout(res, 3000));
+  Promise.race([Promise.all([photoReady, fontsReady]), timeout]).then(() =>
+    requestAnimationFrame(playLoad),
+  );
 
   /* ---------- Nav border after 80px ---------- */
   if (nav) {
@@ -96,7 +131,7 @@ export function initHero() {
   });
 
   gsap.to(glowScroll, {
-    y: () => hero.offsetHeight * 0.7, // moves at 0.3× scroll
+    y: () => hero.offsetHeight * 0.7, // glow, streaks, warm glow: 0.3× scroll
     ease: 'none',
     scrollTrigger: { ...scrub },
   });

@@ -2,10 +2,68 @@
 import { Picture } from 'astro:assets';
 import bobCutout from '../assets/bob-cutout.png';
 import { hero, site } from '../data/content';
+
+// Light streaks behind the photo (Figma 58:4 desktop, 58:40 mobile):
+// [x, y, width, height, blur, peak alpha] in frame pixels. The gradient runs
+// transparent → blue (peak, 45%) → orange (0.9 × peak, 80%) → transparent.
+type Streak = [number, number, number, number, number, number];
+const streaksDesktop: Streak[] = [
+  [711.4, 199.3, 4.8, 461.6, 4.5, 0.415], [340.7, 219.3, 6.4, 632.2, 5.9, 0.143],
+  [861.7, 198.2, 2.4, 599.5, 2.8, 0.383], [774.4, 176.0, 4.4, 483.4, 6.8, 0.534],
+  [378.7, 192.7, 4.2, 764.1, 4.8, 0.185], [874.7, 288.3, 3.4, 481.3, 3.2, 0.317],
+  [762.3, 262.7, 3.7, 475.3, 3.8, 0.364], [341.7, 276.1, 6.6, 505.9, 3.2, 0.167],
+  [812.7, 248.3, 4.0, 693.2, 3.1, 0.272], [675.3, 219.5, 2.5, 437.2, 5.2, 0.464],
+  [1129.7, 229.5, 3.6, 577.8, 6.2, 0.142], [675.7, 198.4, 4.2, 515.1, 2.7, 0.483],
+  [513.3, 286.2, 5.8, 729.0, 6.3, 0.387], [942.6, 172.9, 5.2, 619.6, 3.8, 0.244],
+  [463.6, 258.5, 4.0, 666.9, 6.8, 0.213], [276.3, 222.9, 3.8, 630.9, 7.0, 0.086],
+  [680.6, 226.3, 6.4, 631.5, 6.0, 0.296], [1076.6, 188.5, 3.3, 428.8, 5.5, 0.215],
+  [864.3, 269.7, 6.3, 502.7, 2.2, 0.254], [343.6, 269.7, 2.1, 613.4, 2.7, 0.217],
+  [714.6, 228.6, 2.3, 520.6, 3.8, 0.294], [477.3, 186.4, 3.5, 704.6, 2.0, 0.2],
+  [831.6, 183.1, 2.4, 565.2, 4.1, 0.355], [277.6, 258.7, 5.8, 582.5, 6.7, 0.11],
+  [915.3, 213.1, 5.2, 516.5, 6.4, 0.206], [344.6, 206.5, 2.3, 487.1, 5.0, 0.112],
+  [665.6, 278.7, 3.9, 614.4, 4.1, 0.41], [378.2, 229.9, 6.5, 658.3, 5.4, 0.257],
+  [682.6, 219.9, 6.8, 738.9, 5.5, 0.413], [978.6, 288.8, 6.6, 616.2, 6.1, 0.282],
+  [666.2, 236.6, 2.4, 770.2, 4.0, 0.448], [945.6, 223.3, 5.9, 600.8, 5.6, 0.36],
+  [316.6, 288.9, 3.8, 588.1, 2.8, 0.171], [879.2, 233.3, 2.8, 492.0, 2.1, 0.281],
+];
+const streaksMobile: Streak[] = [
+  [246.0, 138.3, 4.2, 319.5, 3.8, 0.274], [91.2, 157.1, 2.5, 420.5, 4.0, 0.266],
+  [348.9, 166.3, 3.1, 319.6, 3.3, 0.144], [112.4, 192.4, 3.9, 283.5, 2.4, 0.186],
+  [174.9, 182.3, 3.1, 378.9, 2.6, 0.473], [309.8, 162.6, 1.6, 272.5, 1.8, 0.286],
+  [290.4, 159.9, 3.4, 430.8, 3.9, 0.312], [230.1, 200.9, 3.5, 320.7, 3.9, 0.449],
+  [242.3, 152.3, 2.9, 408.7, 3.0, 0.273], [100.1, 200.7, 2.6, 361.5, 2.0, 0.244],
+  [257.1, 132.8, 3.7, 445.8, 2.0, 0.376], [146.4, 135.3, 4.0, 328.2, 4.0, 0.338],
+  [221.5, 154.8, 1.6, 275.5, 3.0, 0.528], [255.7, 138.0, 3.5, 354.2, 2.9, 0.346],
+  [362.3, 191.6, 1.8, 431.1, 1.8, 0.138], [314.6, 182.2, 3.3, 372.8, 3.6, 0.207],
+  [226.0, 136.6, 3.2, 446.0, 3.5, 0.344], [209.8, 161.3, 2.3, 317.4, 2.3, 0.48],
+];
+// Each streak breathes on its own slow cycle (9–17s), so the field never pulses in sync
+const streakStyle = ([x, y, w, h, blur, a]: Streak, i: number, cx: number) =>
+  [
+    `--sx:${(x - cx).toFixed(1)}`,
+    `--sy:${y}`,
+    `--sw:${w}`,
+    `--sh:${h}`,
+    `--sb:${blur}`,
+    `--sa:${a}`,
+    `--sa2:${(a * 0.9).toFixed(3)}`,
+    `animation-duration:${9 + ((i * 7) % 9)}s`,
+    `animation-delay:-${(i * 2.3) % 11}s`,
+  ].join(';');
 ---
 
 <section class="hero" id="top" data-hero>
-  <!-- Glow: parallax (0.3×) › cursor follow › drift loop › load-in -->
+  <!-- Wordmark: a faint depth layer at the very back.
+       Parallax (0.6×) + scale/fade on scroll › load-in -->
+  <div class="hero__bob-wrap" data-hero-bob-scroll>
+    <h1 class="hero__bob" data-hero-bob>
+      <span aria-hidden="true">{hero.wordmark}</span>
+      <span class="sr-only">{site.name}</span>
+    </h1>
+  </div>
+
+  <!-- Light: parallax (0.3×). Core glow › cursor follow › drift › load-in,
+       then light streaks and the warm base glow -->
   <div class="hero__layer hero__glow" aria-hidden="true" data-hero-glow-scroll>
     <div class="hero__layer" data-hero-glow-follow>
       <div class="hero__layer" data-hero-glow-drift>
@@ -15,14 +73,17 @@ import { hero, site } from '../data/content';
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- Wordmark: parallax (0.6×) + scale/fade on scroll › load-in -->
-  <div class="hero__bob-wrap" data-hero-bob-scroll>
-    <h1 class="hero__bob" data-hero-bob>
-      <span aria-hidden="true">{hero.wordmark}</span>
-      <span class="sr-only">{site.name}</span>
-    </h1>
+    <div class="hero__layer hero__streaks" data-hero-streaks>
+      <div class="streaks streaks--desktop">
+        {streaksDesktop.map((st, i) => <span class="streak" style={streakStyle(st, i, 720)} />)}
+      </div>
+      <div class="streaks streaks--mobile">
+        {streaksMobile.map((st, i) => <span class="streak" style={streakStyle(st, i, 195)} />)}
+      </div>
+    </div>
+
+    <span class="glow glow--warm" data-hero-warm></span>
   </div>
 
   <!-- Photo: in front of the wordmark, moves 1× with the page -->
@@ -112,7 +173,7 @@ import { hero, site } from '../data/content';
   }
 
   .hero__glow {
-    z-index: 0;
+    z-index: 1;
   }
   [data-hero-glow-load] {
     transform-origin: 50% calc(600 * var(--u));
@@ -132,24 +193,74 @@ import { hero, site } from '../data/content';
     background: var(--glow-deep);
     filter: blur(calc(110 * var(--u)));
   }
-  /* Figma 29:29 — 520×420 at y 340, 14% cyan, layer blur 180 */
+  /* Figma 29:29 — 520×420 at y 340, 10% cyan (was 14%), layer blur 180 */
   .glow--cyan {
     top: calc(340 * var(--u));
     width: calc(520 * var(--u));
     height: calc(420 * var(--u));
     margin-left: calc(-260 * var(--u));
     background: var(--accent-cyan);
-    opacity: 0.14;
+    opacity: 0.1;
     filter: blur(calc(90 * var(--u)));
   }
+  /* Figma 58:39 — warm orange base under the photo, 760×300 at y 640, blur 150 */
+  .glow--warm {
+    top: calc(640 * var(--u));
+    width: calc(760 * var(--u));
+    height: calc(300 * var(--u));
+    margin-left: calc(-380 * var(--u));
+    background: var(--accent-orange);
+    filter: blur(calc(75 * var(--u)));
+  }
 
-  /* Wordmark (Display/Hero) */
+  /* Light streaks — thin, blurred, blue → orange, strongest near the centre.
+     Opacity drifts very slowly (static on reduced motion / lite). */
+  .streaks {
+    position: absolute;
+    inset: 0;
+  }
+  .streaks--mobile {
+    display: none;
+  }
+  .streak {
+    position: absolute;
+    left: calc(50% + var(--sx) * var(--u));
+    top: calc(var(--sy) * var(--u));
+    width: calc(var(--sw) * var(--u));
+    height: calc(var(--sh) * var(--u));
+    background: linear-gradient(
+      180deg,
+      rgba(61, 123, 255, 0) 0%,
+      rgba(92, 143, 255, var(--sa)) 45%,
+      rgba(252, 115, 77, var(--sa2)) 80%,
+      rgba(252, 115, 77, 0) 100%
+    );
+    filter: blur(calc(var(--sb) * var(--u)));
+    animation-name: streak-drift;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+  }
+  @keyframes streak-drift {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.45;
+    }
+  }
+  :global(.is-lite) .streak {
+    animation: none;
+  }
+
+  /* Wordmark (Display/Hero) — Figma 29:30: a faint depth layer behind the
+     glow, 22% blue-white at the top fading to nothing */
   .hero__bob-wrap {
     position: absolute;
     left: 0;
     right: 0;
-    top: calc(150 * var(--u));
-    z-index: 1;
+    top: calc(120 * var(--u));
+    z-index: 0;
     display: flex;
     justify-content: center;
     pointer-events: none;
@@ -165,9 +276,9 @@ import { hero, site } from '../data/content';
     white-space: nowrap;
     background: linear-gradient(
       180deg,
-      #f3f6fb 0%,
-      rgba(201, 214, 242, 0.9) 55%,
-      rgba(127, 149, 196, 0.15) 100%
+      rgba(220, 230, 255, 0.22) 0%,
+      rgba(159, 182, 238, 0.08) 60%,
+      rgba(159, 182, 238, 0) 100%
     );
     -webkit-background-clip: text;
     background-clip: text;
@@ -293,7 +404,7 @@ import { hero, site } from '../data/content';
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--accent-cyan);
+    background: var(--accent-orange);
   }
   .hero-ask__input {
     flex: 1;
@@ -350,14 +461,27 @@ import { hero, site } from '../data/content';
       margin-left: calc(-230 * var(--u));
       filter: blur(calc(60 * var(--u)));
     }
-    /* Figma 32:5 — 240×200 at y 240, full cyan, blur 90 */
+    /* Figma 32:5 — 240×200 at y 240, 10% cyan, blur 90 */
     .glow--cyan {
       top: calc(240 * var(--u));
       width: calc(240 * var(--u));
       height: calc(200 * var(--u));
       margin-left: calc(-120 * var(--u));
-      opacity: 1;
       filter: blur(calc(45 * var(--u)));
+    }
+    /* Figma 58:59 — 340×200 at y 430, blur 90 */
+    .glow--warm {
+      top: calc(430 * var(--u));
+      width: calc(340 * var(--u));
+      height: calc(200 * var(--u));
+      margin-left: calc(-170 * var(--u));
+      filter: blur(calc(45 * var(--u)));
+    }
+    .streaks--desktop {
+      display: none;
+    }
+    .streaks--mobile {
+      display: block;
     }
 
     .hero__bob-wrap {

@@ -15,6 +15,8 @@
   --accent-blue: #3d7bff;
   --accent-cyan: #5ce1ff;
   --glow-deep: #1e4fe0;
+  --accent-orange: #fc734d; /* sparing: Contact Bob buttons, live dots, small labels */
+  --accent-orange-hover: #fd8a6a;
 
   /* Font */
   --font-sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;

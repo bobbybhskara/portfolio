@@ -25,7 +25,13 @@ const clips = motion.clips.map((c) => ({
 }));
 ---
 
-<section class="motion" id="motion" aria-labelledby="motion-title" data-section="motion">
+<section class="motion ambient-host" id="motion" aria-labelledby="motion-title" data-section="motion">
+  <!-- Figma 60:6 / 60:11 -->
+  <span
+    class="ambient"
+    style="--x:-200;--y:52;--w:900;--h:460;--mx:-120;--my:144.5;--mw:360;--mh:300"
+    aria-hidden="true"
+    data-ambient></span>
   <div class="container">
     <header class="section-head" data-reveal>
       <h2 class="h-l" id="motion-title">{motion.heading}</h2>

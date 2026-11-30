@@ -1,25 +1,38 @@
 ---
 import { Picture } from 'astro:assets';
-import bobCutout from '../assets/bob-cutout.png';
-import { about, hero } from '../data/content';
+import bobAbout from '../assets/bob-about.jpg';
+import { about } from '../data/content';
 ---
 
-<section class="about" id="about" aria-labelledby="about-title" data-section="about">
-  <div class="container about__grid">
-    <p class="about__label label" data-reveal>{about.label}</p>
+<section
+  class="about ambient-host"
+  id="about"
+  aria-labelledby="about-title"
+  data-section="about"
+>
+  <!-- Figma 60:5 / 60:10 -->
+  <span
+    class="ambient ambient--warm"
+    style="--x:-120;--y:175.5;--w:760;--h:560;--mx:140;--my:350.5;--mw:340;--mh:300"
+    aria-hidden="true"
+    data-ambient></span>
 
-    <!-- Figma 31:4 — 480×640 card, glow 420 circle, full-body cutout -->
+  <div class="container about__grid">
+    <p class="about__label label kicker" data-reveal>{about.label}</p>
+
+    <!-- Figma 62:2 — full-bleed 2:3 photo in the rounded card -->
     <div class="about__stage" data-reveal>
-      <span class="about__glow" aria-hidden="true"></span>
-      <Picture
-        src={bobCutout}
-        alt={hero.photoAlt}
-        formats={['avif', 'webp']}
-        widths={[360, 720]}
-        sizes="(max-width: 767px) 240px, 350px"
-        loading="lazy"
-        class="about__photo"
-      />
+      <div class="about__photo" data-about-photo>
+        <Picture
+          src={bobAbout}
+          alt={about.photoAlt}
+          formats={['avif', 'webp']}
+          widths={[400, 600, 800, 1200]}
+          sizes="(max-width: 767px) calc(100vw - 48px), 34vw"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
     </div>
 
     <div class="about__copy">
@@ -70,36 +83,38 @@ import { about, hero } from '../data/content';
   .about__label {
     grid-area: label;
     margin-bottom: 32px;
-    color: var(--accent-cyan);
   }
 
   .about__stage {
     grid-area: stage;
     align-self: center;
     position: relative;
-    aspect-ratio: 480 / 640;
+    aspect-ratio: 2 / 3;
     border-radius: var(--radius-card);
-    background: var(--bg-surface);
+    background: var(--bg-elevated);
     border: 1px solid var(--border-subtle);
     overflow: hidden;
-    container-type: inline-size;
   }
-  .about__glow {
+  /* Taller than the card so it can drift a little on scroll (about.ts) */
+  .about__photo {
     position: absolute;
-    left: 6.25%;
-    top: 21.875%;
-    width: 87.5%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--glow-deep);
-    filter: blur(13cqw);
+    left: 0;
+    right: 0;
+    top: -6%;
+    height: 112%;
   }
-  .about__stage :global(img) {
+  .about__photo :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Settles the bright daylight photo onto the dark page */
+  .about__stage::after {
+    content: '';
     position: absolute;
-    left: 13.75%;
-    top: 3.75%;
-    width: 72.7%;
-    height: auto;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(5, 7, 13, 0) 55%, rgba(5, 7, 13, 0.35) 100%);
   }
 
   .about__copy {
@@ -180,21 +195,6 @@ import { about, hero } from '../data/content';
     }
     .about__label {
       margin-bottom: 0;
-    }
-    .about__stage {
-      aspect-ratio: auto;
-      height: 440px;
-    }
-    .about__glow {
-      left: calc(50% - 150px);
-      top: 99px;
-      width: 300px;
-      filter: blur(45px);
-    }
-    .about__stage :global(img) {
-      left: calc(50% - 118px);
-      top: 15px;
-      width: 236px;
     }
     .about__copy {
       gap: 24px;

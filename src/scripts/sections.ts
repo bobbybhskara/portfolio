@@ -15,6 +15,8 @@ export function initSections() {
   initMagnetic(gsap);
   initLapTimer();
   initScrollSpy(ScrollTrigger);
+  initAmbient(gsap);
+  initAboutPhoto(gsap);
 }
 
 type Gsap = ReturnType<typeof initMotion>['gsap'];
@@ -293,4 +295,45 @@ function initScrollSpy(ScrollTrigger: ST) {
       },
     });
   });
+}
+
+/* ---------- Ambient glows: drift slower than the content ---------- */
+function initAmbient(gsap: Gsap) {
+  if (lite) return; // static on reduced motion / low-end
+  gsap.utils.toArray<HTMLElement>('[data-ambient]').forEach((el) => {
+    gsap.fromTo(
+      el,
+      { y: -80 },
+      {
+        y: 80, // moving down while the page moves up = ~0.85× scroll speed
+        ease: 'none',
+        scrollTrigger: {
+          trigger: el.parentElement,
+          start: 'top bottom',
+          end: 'bottom top',
+          scrub: true,
+        },
+      },
+    );
+  });
+}
+
+/* ---------- About photo: gentle parallax inside its card ---------- */
+function initAboutPhoto(gsap: Gsap) {
+  const photo = document.querySelector<HTMLElement>('[data-about-photo]');
+  if (!photo || lite) return;
+  gsap.fromTo(
+    photo,
+    { yPercent: -4.5 },
+    {
+      yPercent: 4.5, // stays within the 6% overscan on each side
+      ease: 'none',
+      scrollTrigger: {
+        trigger: photo.parentElement,
+        start: 'top bottom',
+        end: 'bottom top',
+        scrub: true,
+      },
+    },
+  );
 }

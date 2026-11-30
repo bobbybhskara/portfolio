@@ -184,6 +184,13 @@ button.chip:hover {
 .btn--primary:hover {
   background: #ffffff;
 }
+.btn--accent {
+  background: var(--accent-orange);
+  color: var(--text-inverse);
+}
+.btn--accent:hover {
+  background: var(--accent-orange-hover);
+}
 .btn--glass {
   background: var(--glass-fill);
   border: 1px solid var(--border-strong);
@@ -219,7 +226,75 @@ button.chip:hover {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--accent-cyan);
+  background: var(--accent-orange);
+}
+
+/* Small section labels / kickers ("About", "Key decision") */
+.kicker {
+  color: var(--accent-orange);
+}
+
+/* ---------- Ambient glows (Statement, Work, About, Motion) ----------
+   One very large, soft blob per instance. A layered radial gradient stands in
+   for Figma's blurred ellipse (blur 220): same look, no filter cost.
+   Position/size come in as custom properties, in Figma pixels relative to the
+   section's top and the frame's centre line. The host section isolates so the
+   blob sits behind its content but above the page background. */
+/* Contain the oversized glows sideways (body's overflow is handed to the
+   viewport, which doesn't stop horizontal panning on touch) */
+main {
+  overflow-x: clip;
+}
+
+.ambient-host {
+  position: relative;
+  isolation: isolate;
+}
+.ambient {
+  --c: 30 79 224; /* glow/deep */
+  --a: 0.16;
+  position: absolute;
+  z-index: -1;
+  left: calc(50% + (var(--x) - 720 - 220) * 1px);
+  top: calc((var(--y) - 220) * 1px);
+  width: calc((var(--w) + 440) * 1px);
+  height: calc((var(--h) + 440) * 1px);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--c) / var(--a)) 0%,
+    rgb(var(--c) / calc(var(--a) * 0.82)) 30%,
+    rgb(var(--c) / calc(var(--a) * 0.5)) 55%,
+    rgb(var(--c) / calc(var(--a) * 0.2)) 78%,
+    rgb(var(--c) / 0) 100%
+  );
+}
+.ambient--warm {
+  --c: 252 115 77; /* accent/orange */
+  --a: 0.16;
+}
+@media (max-width: 767px) {
+  .ambient {
+    left: calc(50% + (var(--mx) - 195 - 110) * 1px);
+    top: calc((var(--my) - 110) * 1px);
+    width: calc((var(--mw) + 220) * 1px);
+    height: calc((var(--mh) + 220) * 1px);
+  }
+}
+
+/* ---------- Film grain ----------
+   One small tiled noise PNG on a fixed layer: rasterised once, composited
+   for free while scrolling. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  background: url('/images/grain.png') repeat;
+  background-size: 80px 80px; /* 1 noise pixel per device pixel on 2× screens */
+  opacity: 0.04;
 }
 
 .skip-link {
@@ -243,10 +318,13 @@ button.chip:hover {
    timer if the motion script never starts, so content can't stay hidden. */
 html.js [data-hero-glow-load],
 html.js [data-hero-bob],
+html.js [data-hero-streaks],
+html.js [data-hero-warm],
 html.js [data-load-fade] {
   opacity: 0;
 }
-/* Photo starts as a dark, slightly desaturated silhouette */
+/* Photo starts as a dark, slightly desaturated silhouette, and stays hidden
+   until it has decoded (hero.ts waits for img.decode() + fonts) */
 html.js [data-hero-photo] {
   opacity: 0;
   filter: brightness(0.15) saturate(0.6);

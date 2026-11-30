@@ -43,6 +43,7 @@ Colors (dark only):
 | accent/blue | #3D7BFF |
 | accent/cyan | #5CE1FF |
 | glow/deep | #1E4FE0 |
+| accent/orange | #FC734D |
 
 Type (Geist), desktop sizes; scale down on mobile as in Figma:
 | Style | Weight | Size | Line height | Letter spacing |
@@ -57,15 +58,23 @@ Type (Geist), desktop sizes; scale down on mobile as in Figma:
 | Body/S | 400 | 14px | 150% | 0 |
 | Label | 500 | 14px | 130% | 0 |
 
-Shape: cards radius 28px (24px mobile), pills fully rounded. Page margin 80px desktop, 24px mobile. Glow = blurred ellipses (blur 120–220px) in glow/deep and accent/cyan, used only in Hero, Ask Bob, Contact, and behind card mockups.
+Shape: cards radius 28px (24px mobile), pills fully rounded. Page margin 80px desktop, 24px mobile. Glow = blurred ellipses (blur 120–220px) in glow/deep and accent/cyan, used in Hero, Ask Bob, Contact, and behind card mockups. Exceptions: the warm orange glow at the base of the hero, and the ambient glows below.
+
+Accent/orange is used sparingly: both "Contact Bob" buttons (dark text on orange), the dot in the Ask Bob inputs, the "Key decision" labels, and small section labels/kickers ("About", the Ask Bob kicker dot). Blue stays the main color.
+
+Ambient glows: Statement, Selected work, About and Motion each get one or two very large, soft blue or orange blobs at ~16% opacity, off-center, placed as in the Figma frames (`Ambient glow / …` layers). Sections are transparent so they show through. Built as radial gradients (`.ambient` in global.css) rather than blur filters.
+
+Film grain: a subtle fixed noise overlay over the whole page (`public/images/grain.png`, tiled, ~4% opacity, pointer-events none).
 
 ## Assets
-- `public/images/bob-cutout.png`: transparent full-body cutout of Bob (1882×3344). In the hero, show head to mid-thigh (top ~56% of the image), centered, layered IN FRONT of the "BOB" wordmark, fading out at the bottom. In About, show the full body inside a rounded card with a blue glow behind.
+- `public/images/bob-cutout.png`: transparent full-body cutout of Bob (1882×3344), hero only. Show head to mid-thigh (top ~56% of the image), centered, in front of the glow and light streaks, fading out at the bottom.
+- `public/images/bob-about.jpg`: regular photo of Bob (1200×1800), About only. Full-bleed in the rounded About card at 2:3 (object-fit: cover), no glow inside the card, with a subtle dark gradient at the bottom (transparent → ~35% bg/base). Served as AVIF/WebP via `astro:assets` (copy in `src/assets/`).
+- `public/images/grain.png`: tiled noise for the film-grain overlay.
 - Project media, reel clips, and the CV PDF are not ready yet. Use placeholders (see below).
 
 ## Page structure and copy (single page)
 1. **Nav** — left: "Bob Bhaskara". Center: glass pill with links Work, About, Motion, Ask Bob. Right: white pill button "Contact Bob".
-2. **Hero** (100vh) — giant "BOB" wordmark (vertical gradient white → faded blue), glow behind, Bob's photo in front. Bottom-left: "Builds products.\nTells the story." plus small line "Information Systems · Universitas Indonesia". Bottom-right: Ask Bob input pill ("Ask Bob anything…", round white send button) with two suggestion chips above: "What did you build at the hackathon?", "How do you use AI?".
+2. **Hero** (100vh) — giant "BOB" wordmark as a faint background layer (vertical gradient ~22% blue-white → 0, BEHIND the glow; it reads as depth, not a headline), blue glow with a slightly reduced cyan core, soft vertical light streaks (thin, blurred, blue → orange, strongest near the center) and a warm orange glow at the base under the photo, then Bob's photo in front. Bottom-left: "Builds products.\nTells the story." plus small line "Information Systems · Universitas Indonesia". Bottom-right: Ask Bob input pill ("Ask Bob anything…", round white send button) with two suggestion chips above: "What did you build at the hackathon?", "How do you use AI?".
 3. **Statement** — centered, Heading/L, max width ~1040px: "Still early, but the rule stays the same: build things people actually need, and ask why before how." Revealed word by word on scroll (part before the colon is bright first).
 4. **Selected work** — header "Selected work", right side "Four projects. One decision each." 2×2 grid of equal-height cards, in this order:
    1. **VETO** — meta "Finalist · RISTEK Hackathon 2026" — "Middleware that stops overloaded trucks before they leave the warehouse." — Key decision: "Kept AI out of the live checks, so every blocked truck comes with a reason a person can read."
@@ -73,7 +82,7 @@ Shape: cards radius 28px (24px mobile), pills fully rounded. Page margin 80px de
    3. **Ngebedah Dunia** — meta "Side project · Solo" — "An n8n pipeline that turns a topic into a YouTube Short, narrated in my cloned voice." — Key decision: "Automated the grind but kept topic picks and final review in my hands, all run from a control center on my phone."
    4. **RISTEK motion work** — meta "Marketing & Comms · RISTEK" — "A company profile and the launch campaign for BikunTracker's live ETA." — Key decision: "Opened the BikunTracker spot with the pain of waiting blind for the bus, then showed the features."
    Card = media area (uniform device mockup: same frame, angle, and blue glow for every project) + title row (title left, meta right) + summary + divider + "Key decision" (cyan label) and text.
-5. **About** — left: photo card. Right: label "About", heading "Hi, I'm Bob.", paragraph: "I study Information Systems at Universitas Indonesia and spend most of my time somewhere between code, video, and people. Most of what I do is translating between them: turning ideas into products, and products into stories people get. Lately, that means figuring out where AI actually saves people time, and where it just gets in the way." Then experience rows (role · org · year):
+5. **About** — left: photo card (bob-about.jpg, 2:3, full-bleed). Right: label "About", heading "Hi, I'm Bob.", paragraph: "I study Information Systems at Universitas Indonesia and spend most of my time somewhere between code, video, and people. Most of what I do is translating between them: turning ideas into products, and products into stories people get. Lately, that means figuring out where AI actually saves people time, and where it just gets in the way." Then experience rows (role · org · year):
    - Marketing & Communications · RISTEK Fasilkom UI · 2026 — now
    - Expert Staff, Liaison Officer · Open House Fasilkom UI · 2026 — now
    - Public Relations · ARUNG Fasilkom UI · 2026
@@ -94,15 +103,17 @@ Put all project, experience, and link content in one data file (e.g. `src/data/c
 
 ## Motion spec (from Figma page "03 Notes")
 Default easing power3.out. Respect `prefers-reduced-motion`: everything becomes instant or a 150 ms fade, no parallax/scrub.
-- **Page load (hero):** glow fades/scales in (0–900 ms) → "BOB" rises 40px with blur 12→0 (200–1100 ms) → photo, overlapping BOB, starts as a dark silhouette (brightness 0.15, saturation 0.6) and fades in from opacity 0 (400–1200 ms) while rising 24px (400–1600 ms), power2.out → as the glow comes on, the photo gets "lit": brightness and saturation ease up to normal over 1.4 s (600–2000 ms, power2.inOut), like stage lights, so the light seems to come from the glow → tagline, Ask Bob, nav fade up 16px, stagger 80 ms (1100–1600 ms). Soft eases only: no lines, hard edges, or flashes. Reduced motion: everything is a 150 ms fade.
-- **Hero on scroll/cursor:** parallax (BOB 0.6×, photo 1×, glow 0.3×); BOB scales 1→0.9 and fades to 30% as the hero leaves; glow drifts slowly (12 s loop) and follows the cursor ±30px; nav pill gains a border after 80px scroll.
+- **Page load (hero):** starts only after the hero photo has decoded (`img.decode()`) and fonts are ready (`document.fonts.ready`), max 3 s wait; everything stays hidden in CSS until then. Slow and soft: durations 1.2–1.8 s, movement 8–12px, power2.out / expo.out, nothing pops. Glow fades/scales in 0.92→1 (0–1.8 s) → faint "BOB" rises 12px with blur 8→0 (0.2–1.8 s) → light streaks and warm glow fade in (0.4–2.4 s) → photo, as a dark silhouette (brightness 0.15, saturation 0.6), fades in (0.5–1.9 s) while rising 12px (0.5–2.3 s) → photo gets "lit": brightness and saturation ease up over 1.8 s (0.8–2.6 s, power2.inOut), like stage lights → tagline and Ask Bob fade up 10px, 150 ms stagger (from 1.4 s) → nav last and slowest, 8px over 1.6 s (from 1.8 s). Reduced motion: everything is a 150 ms fade.
+- **Hero on scroll/cursor:** parallax (BOB 0.6×, photo 1×, glow + streaks 0.3×); BOB scales 1→0.9 and fades to 30% as the hero leaves; glow drifts slowly (12 s loop) and follows the cursor ±30px; light streaks drift in opacity very slowly (9–17 s each, static on reduced motion/lite); nav pill gains a border after 80px scroll.
+- **Ambient glows:** slow parallax, slower than the content (±80px across the section); static on reduced motion/lite.
+- **About photo:** gentle parallax inside its card on scroll (photo is 112% tall, moves ±4.5%); static on reduced motion/lite.
 - **Statement:** each word goes from dim + blur 6px to bright and sharp as it crosses the viewport center (scrubbed).
 - **Work cards:** enter rising 40px, stagger 100 ms; hover lifts 6px, brightens the glow, plays the muted clip; click expands into a detail view (can come later).
 - **Signature transition (once):** before Ask Bob, the blue glow grows from the center to fill the screen and becomes the Ask Bob background (scrubbed).
 - **Ask Bob:** answers stream in word by word; suggestion chips fill and send.
 - **Motion clips:** autoplay muted in view, pause out of view.
 - **Contact:** headline gradient slowly shifts (8 s loop); buttons have a subtle magnetic pull (max 8px).
-- **Lite mode:** low-end devices or reduced motion → no parallax, no glow drift, no scrub.
+- **Lite mode:** low-end devices or reduced motion → no parallax, no glow or streak drift, no scrub.
 
 ## Quality bar
 - Responsive: 1440 → 1024 → 768 → 390. Mobile follows the Figma mobile frame (stacked cards, full-width buttons, sticky-free).
