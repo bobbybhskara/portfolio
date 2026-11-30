@@ -1,0 +1,457 @@
+---
+import { Picture } from 'astro:assets';
+import bobCutout from '../assets/bob-cutout.png';
+import { hero, site } from '../data/content';
+---
+
+<section class="hero" id="top" data-hero>
+  <!-- Glow: parallax (0.3×) › cursor follow › drift loop › load-in -->
+  <div class="hero__layer hero__glow" aria-hidden="true" data-hero-glow-scroll>
+    <div class="hero__layer" data-hero-glow-follow>
+      <div class="hero__layer" data-hero-glow-drift>
+        <div class="hero__layer" data-hero-glow-load>
+          <span class="glow glow--deep"></span>
+          <span class="glow glow--cyan"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wordmark: parallax (0.6×) + scale/fade on scroll › load-in -->
+  <div class="hero__bob-wrap" data-hero-bob-scroll>
+    <h1 class="hero__bob" data-hero-bob>
+      <span aria-hidden="true">{hero.wordmark}</span>
+      <span class="sr-only">{site.name}</span>
+    </h1>
+  </div>
+
+  <!-- Photo: in front of the wordmark, moves 1× with the page -->
+  <div class="hero__photo">
+    <div class="hero__photo-clip" data-hero-photo>
+      <Picture
+        src={bobCutout}
+        alt={hero.photoAlt}
+        formats={['avif', 'webp']}
+        widths={[480, 800, 1200, 1600]}
+        sizes="(max-width: 767px) 110vw, (max-aspect-ratio: 4/5) 70vw, 56vw"
+        loading="eager"
+        fetchpriority="high"
+        class="hero__photo-img"
+      />
+    </div>
+    <span class="hero__scan" aria-hidden="true" data-hero-scan></span>
+  </div>
+
+  <div class="hero__fade" aria-hidden="true"></div>
+
+  <div class="hero__bottom">
+    <div class="hero__tagline" data-load-fade>
+      <p class="hero__line">
+        {hero.taglineLines[0]}<br />{hero.taglineLines[1]}
+      </p>
+      <p class="hero__meta">{hero.meta}</p>
+    </div>
+
+    <form class="hero-ask" action="#ask" data-load-fade data-hero-ask>
+      <ul class="hero-ask__chips" aria-label="Suggested questions">
+        {
+          hero.ask.suggestions.map((q) => (
+            <li>
+              <button class="chip" type="button" data-suggestion={q}>
+                {q}
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="hero-ask__field">
+        <span class="hero-ask__dot" aria-hidden="true"></span>
+        <label class="sr-only" for="hero-ask-input">{hero.ask.inputLabel}</label>
+        <input
+          id="hero-ask-input"
+          class="hero-ask__input"
+          name="q"
+          type="text"
+          autocomplete="off"
+          placeholder={hero.ask.placeholder}
+        />
+        <button class="hero-ask__send" type="submit" aria-label={hero.ask.sendLabel}>
+          <span aria-hidden="true">↑</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  import { initHero, initHeroAsk } from '../scripts/hero';
+  initHero();
+  initHeroAsk();
+</script>
+
+<style>
+  /* ---------------------------------------------------------------
+     Desktop composition (Figma 29:27, 1440 × 900).
+     --u = one Figma pixel, scaled to fit both width and height so
+     the wordmark/photo/glow keep their relationship on any screen.
+     --------------------------------------------------------------- */
+  .hero {
+    --u: min(calc(100vw / 1440), calc(100svh / 900), 1.25px);
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    min-height: 600px;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--bg-base);
+  }
+
+  .hero__layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .hero__glow {
+    z-index: 0;
+  }
+  [data-hero-glow-load] {
+    transform-origin: 50% calc(600 * var(--u));
+  }
+
+  .glow {
+    position: absolute;
+    left: 50%;
+    border-radius: 50%;
+  }
+  /* Figma 29:28 — 980×760 at y 260, layer blur 220 */
+  .glow--deep {
+    top: calc(260 * var(--u));
+    width: calc(980 * var(--u));
+    height: calc(760 * var(--u));
+    margin-left: calc(-490 * var(--u));
+    background: var(--glow-deep);
+    filter: blur(calc(110 * var(--u)));
+  }
+  /* Figma 29:29 — 520×420 at y 340, 14% cyan, layer blur 180 */
+  .glow--cyan {
+    top: calc(340 * var(--u));
+    width: calc(520 * var(--u));
+    height: calc(420 * var(--u));
+    margin-left: calc(-260 * var(--u));
+    background: var(--accent-cyan);
+    opacity: 0.14;
+    filter: blur(calc(90 * var(--u)));
+  }
+
+  /* Wordmark (Display/Hero) */
+  .hero__bob-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(150 * var(--u));
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .hero__bob {
+    font-size: calc(440 * var(--u));
+    font-weight: var(--display-hero-wt);
+    line-height: var(--display-hero-lh);
+    letter-spacing: var(--display-hero-ls);
+    /* Negative tracking pushes the last glyph past the box; pad it back so
+       background-clip:text paints the whole "B" and the glyphs stay centered. */
+    padding-right: 0.07em;
+    white-space: nowrap;
+    background: linear-gradient(
+      180deg,
+      #f3f6fb 0%,
+      rgba(201, 214, 242, 0.9) 55%,
+      rgba(127, 149, 196, 0.15) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Photo — Figma 29:31: 794 wide at y 150, centered, clipped by the hero */
+  .hero__photo {
+    position: absolute;
+    top: calc(150 * var(--u));
+    bottom: 0;
+    left: 50%;
+    width: calc(794 * var(--u));
+    margin-left: calc(-397 * var(--u));
+    z-index: 2;
+    pointer-events: none;
+  }
+  .hero__photo-clip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .hero__photo-clip :global(img) {
+    width: 100%;
+    height: auto;
+  }
+  .hero__scan {
+    position: absolute;
+    left: -4%;
+    right: -4%;
+    top: 0;
+    height: 2px;
+    margin-top: -1px;
+    opacity: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--accent-cyan) 20%,
+      var(--accent-cyan) 80%,
+      transparent
+    );
+    box-shadow: 0 0 18px 2px rgba(92, 225, 255, 0.55);
+  }
+
+  /* Bottom fade — Figma 29:32 */
+  .hero__fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(320 * var(--u));
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgba(5, 7, 13, 0) 0%,
+      rgba(5, 7, 13, 0.85) 60%,
+      var(--bg-base) 100%
+    );
+  }
+
+  /* Bottom row: tagline (left) + Ask Bob (right) */
+  .hero__bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4;
+    max-width: var(--page-max);
+    margin: 0 auto;
+    padding: 0 var(--page-margin) 70px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 32px;
+  }
+
+  .hero__tagline {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 9px;
+    flex-shrink: 0;
+  }
+  .hero__line {
+    font-size: var(--heading-m-size);
+    font-weight: var(--heading-m-wt);
+    line-height: var(--heading-m-lh);
+    letter-spacing: var(--heading-m-ls);
+    color: var(--text-primary);
+  }
+  .hero__meta {
+    font-size: var(--body-s-size);
+    line-height: var(--body-s-lh);
+    color: var(--text-secondary);
+  }
+
+  /* Ask Bob (hero) — Figma 29:49 */
+  .hero-ask {
+    flex: 0 1 460px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .hero-ask__chips {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .chip {
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--glass-fill);
+    border: 1px solid var(--border-subtle);
+    font-size: var(--body-s-size);
+    line-height: var(--body-s-lh);
+    color: var(--text-secondary);
+    white-space: nowrap;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  .chip:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+    background: var(--glass-active);
+  }
+
+  .hero-ask__field {
+    width: 100%;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 8px 0 22px;
+    border-radius: var(--radius-pill);
+    background: var(--glass-fill);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 0 40px 0 rgba(61, 123, 255, 0.25);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition: border-color var(--dur-fast) var(--ease-out);
+  }
+  .hero-ask__field:focus-within {
+    border-color: rgba(92, 225, 255, 0.5);
+  }
+  .hero-ask__dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-cyan);
+  }
+  .hero-ask__input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    background: transparent;
+    border: 0;
+    outline: none;
+    font-size: var(--body-m-size);
+    line-height: var(--body-m-lh);
+    color: var(--text-primary);
+  }
+  .hero-ask__input::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+  }
+  .hero-ask__send {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--text-primary);
+    color: var(--text-inverse);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1;
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .hero-ask__send:hover {
+    transform: scale(1.05);
+  }
+
+  /* ---------------------------------------------------------------
+     Portrait / mobile composition (Figma 32:3, 390 × 800).
+     Also used for portrait tablets, where the desktop layout would
+     leave the photo floating above the fold.
+     --------------------------------------------------------------- */
+  @media (max-width: 767px), (max-aspect-ratio: 4/5) {
+    .hero {
+      --u: min(calc(100vw / 390), calc(100svh / 800), 1.6px);
+      min-height: 560px;
+    }
+
+    [data-hero-glow-load] {
+      transform-origin: 50% calc(380 * var(--u));
+    }
+    /* Figma 32:4 — 460×420 at y 170, blur 120 */
+    .glow--deep {
+      top: calc(170 * var(--u));
+      width: calc(460 * var(--u));
+      height: calc(420 * var(--u));
+      margin-left: calc(-230 * var(--u));
+      filter: blur(calc(60 * var(--u)));
+    }
+    /* Figma 32:5 — 240×200 at y 240, full cyan, blur 90 */
+    .glow--cyan {
+      top: calc(240 * var(--u));
+      width: calc(240 * var(--u));
+      height: calc(200 * var(--u));
+      margin-left: calc(-120 * var(--u));
+      opacity: 1;
+      filter: blur(calc(45 * var(--u)));
+    }
+
+    .hero__bob-wrap {
+      top: calc(104 * var(--u));
+    }
+    .hero__bob {
+      font-size: calc(172 * var(--u));
+    }
+
+    .hero__photo {
+      top: calc(150 * var(--u));
+      width: calc(422 * var(--u));
+      margin-left: calc(-211 * var(--u));
+    }
+
+    .hero__fade {
+      height: calc(400 * var(--u));
+      background: linear-gradient(
+        180deg,
+        rgba(5, 7, 13, 0) 0%,
+        rgba(5, 7, 13, 0.92) 45%,
+        var(--bg-base) 100%
+      );
+    }
+
+    .hero__bottom {
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-end;
+      gap: 20px;
+      padding-bottom: 40px;
+    }
+    .hero__tagline {
+      gap: 10px;
+      margin-bottom: 0;
+    }
+    .hero__line {
+      font-size: 30px;
+    }
+
+    .hero-ask {
+      flex: none;
+      width: 100%;
+      max-width: 520px;
+    }
+    .hero-ask__chips {
+      display: none;
+    }
+    .hero-ask__field {
+      height: 58px;
+      padding: 0 6px 0 18px;
+      box-shadow: none;
+    }
+  }
+
+  [data-hero-glow-scroll],
+  [data-hero-glow-follow],
+  [data-hero-glow-drift],
+  .hero__bob-wrap {
+    will-change: transform;
+  }
+</style>

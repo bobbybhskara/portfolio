@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Hero from '../components/Hero.astro';
+---
+
+<Base>
+  <Nav />
+  <main id="main">
+    <Hero />
+    <!-- Phase 2: Statement, Selected work, About, Ask Bob, Motion, Contact, Footer.
+         Temporary spacer so the hero's scroll effects can be checked. -->
+    <div class="phase-spacer" aria-hidden="true"></div>
+  </main>
+</Base>
+
+<style>
+  .phase-spacer {
+    height: 120vh;
+  }
+</style>

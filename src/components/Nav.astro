@@ -1,0 +1,263 @@
+---
+import { nav } from '../data/content';
+---
+
+<header class="nav" data-nav>
+  <div class="nav__inner">
+    <a class="nav__brand" href="#top" data-load-fade>{nav.brand}</a>
+
+    <nav class="nav__pill" aria-label="Primary" data-load-fade>
+      <ul class="nav__links">
+        {
+          nav.items.map((item, i) => (
+            <li>
+              <a class:list={['nav__link', { 'is-active': i === 0 }]} href={item.href}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <a class="nav__cta" href={nav.cta.href} data-load-fade>{nav.cta.label}</a>
+
+    <button
+      class="nav__menu"
+      type="button"
+      aria-expanded="false"
+      aria-controls="mobile-menu"
+      data-menu-toggle
+      data-load-fade
+    >
+      <span class="sr-only">{nav.menuLabel}</span>
+      <span class="nav__menu-bar" aria-hidden="true"></span>
+      <span class="nav__menu-bar" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <div class="nav__sheet" id="mobile-menu" hidden data-menu>
+    <ul>
+      {
+        nav.items.map((item) => (
+          <li>
+            <a class="nav__sheet-link" href={item.href}>
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <a class="nav__sheet-cta" href={nav.cta.href}>{nav.cta.label}</a>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const menu = document.querySelector<HTMLElement>('[data-menu]');
+
+  function setOpen(open: boolean) {
+    if (!toggle || !menu) return;
+    toggle.setAttribute('aria-expanded', String(open));
+    menu.hidden = !open;
+  }
+
+  toggle?.addEventListener('click', () => {
+    setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+  });
+  menu?.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a')) setOpen(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && toggle?.getAttribute('aria-expanded') === 'true') {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+</script>
+
+<style>
+  .nav {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 50;
+    pointer-events: none;
+  }
+
+  .nav__inner {
+    max-width: var(--page-max);
+    margin: 0 auto;
+    padding: 28px var(--page-margin) 0;
+    height: calc(28px + 48px);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+  }
+
+  .nav__inner > * {
+    pointer-events: auto;
+  }
+
+  .nav__brand {
+    justify-self: start;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+  }
+
+  /* Glass pill */
+  .nav__pill {
+    padding: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--glass-fill);
+    border: 1px solid var(--border-subtle);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition:
+      border-color var(--dur-base) var(--ease-out),
+      background-color var(--dur-base) var(--ease-out);
+  }
+
+  /* After 80px scroll (class set in hero.ts) */
+  .nav.is-scrolled .nav__pill {
+    border-color: var(--border-strong);
+    background-color: rgba(11, 15, 25, 0.55);
+  }
+
+  .nav__links {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    gap: 4px;
+  }
+
+  .nav__link {
+    display: block;
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+    font-size: var(--label-size);
+    font-weight: var(--label-wt);
+    line-height: var(--label-lh);
+    color: var(--text-secondary);
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  .nav__link:hover {
+    color: var(--text-primary);
+  }
+  .nav__link.is-active {
+    background: var(--glass-active);
+    color: var(--text-primary);
+  }
+
+  .nav__cta {
+    justify-self: end;
+    padding: 12px 20px;
+    border-radius: var(--radius-pill);
+    background: var(--text-primary);
+    color: var(--text-inverse);
+    font-size: var(--label-size);
+    font-weight: var(--label-wt);
+    line-height: var(--label-lh);
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .nav__cta:hover {
+    background: #ffffff;
+  }
+
+  .nav__menu,
+  .nav__sheet {
+    display: none;
+  }
+
+  /* ---------- Mobile (Figma 32:9) ---------- */
+  @media (max-width: 767px) {
+    /* Sticky-free on mobile: nav scrolls away with the hero */
+    .nav {
+      position: absolute;
+    }
+
+    .nav__inner {
+      padding-top: 20px;
+      height: calc(20px + 44px);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .nav__brand {
+      font-size: 16px;
+    }
+
+    .nav__pill,
+    .nav__cta {
+      display: none;
+    }
+
+    .nav__menu {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-fill);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .nav__menu-bar {
+      width: 16px;
+      height: 1.5px;
+      background: var(--text-primary);
+      transition: transform var(--dur-base) var(--ease-out);
+    }
+    .nav__menu[aria-expanded='true'] .nav__menu-bar:first-of-type {
+      transform: translateY(3.25px) rotate(45deg);
+    }
+    .nav__menu[aria-expanded='true'] .nav__menu-bar:last-of-type {
+      transform: translateY(-3.25px) rotate(-45deg);
+    }
+
+    .nav__sheet:not([hidden]) {
+      display: block;
+      pointer-events: auto;
+      margin: 12px var(--page-margin) 0;
+      padding: 8px;
+      border-radius: var(--radius-card);
+      background: rgba(11, 15, 25, 0.82);
+      border: 1px solid var(--border-subtle);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+    }
+
+    .nav__sheet ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .nav__sheet-link {
+      display: block;
+      padding: 14px 16px;
+      font-size: var(--title-size);
+      font-weight: var(--title-wt);
+      letter-spacing: var(--title-ls);
+      line-height: var(--title-lh);
+    }
+
+    .nav__sheet-cta {
+      display: block;
+      margin-top: 8px;
+      padding: 15px 20px;
+      text-align: center;
+      border-radius: var(--radius-pill);
+      background: var(--text-primary);
+      color: var(--text-inverse);
+      font-size: var(--label-size);
+      font-weight: var(--label-wt);
+    }
+  }
+</style>
