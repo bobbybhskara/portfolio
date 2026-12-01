@@ -80,19 +80,57 @@ import ProjectMedia from './ProjectMedia.astro';
             <ProjectMedia slug={p.slug} title={p.title} large />
           </div>
           <div class="detail__body">
-            <p class="detail__meta" data-detail-fade>
-              {p.meta}
-            </p>
-            <h3 class="detail__title" id={`detail-title-${p.slug}`} data-detail-fade>
-              {p.title}
-            </h3>
-            <p class="detail__summary" data-detail-fade>
-              {p.summary}
-            </p>
+            <div class="detail__head">
+              <div class="detail__intro">
+                <p class="detail__meta" data-detail-fade>
+                  {p.meta}
+                </p>
+                <h3 class="detail__title" id={`detail-title-${p.slug}`} data-detail-fade>
+                  {p.title}
+                </h3>
+                <p class="detail__summary" data-detail-fade>
+                  {p.summary}
+                </p>
+              </div>
+              <dl class="detail__facts" data-detail-fade>
+                <div>
+                  <dt>{work.roleLabel}</dt>
+                  <dd>{p.role}</dd>
+                </div>
+                {p.team && (
+                  <div>
+                    <dt>{work.teamLabel}</dt>
+                    <dd>{p.team}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>{p.stack.label}</dt>
+                  <dd>{p.stack.items.join(' · ')}</dd>
+                </div>
+              </dl>
+            </div>
             <div class="detail__decision" data-detail-fade>
               <p class="label detail__decision-label">{work.decisionLabel}</p>
               <p class="detail__decision-text">{p.decision}</p>
             </div>
+            {p.links.length > 0 && (
+              <ul class="detail__links" role="list" data-detail-fade>
+                {p.links.map((l, i) => (
+                  <li>
+                    <a
+                      class:list={['btn', i === 0 ? 'btn--primary' : 'btn--glass', 'detail__link']}
+                      href={l.href}
+                      target="_blank"
+                      rel="noopener"
+                      aria-label={`${l.label}: ${p.title} (opens in a new tab)`}
+                    >
+                      {l.label}
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </article>
       ))
@@ -229,9 +267,11 @@ import ProjectMedia from './ProjectMedia.astro';
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  /* Centered when it fits; when taller than the window it scrolls from the
+     top (place-items: center would clip the top out of reach) */
   .detail[open] {
     display: grid;
-    place-items: center;
+    justify-items: center;
   }
   .detail::backdrop {
     background: transparent;
@@ -246,7 +286,8 @@ import ProjectMedia from './ProjectMedia.astro';
 
   .detail__panel {
     position: relative;
-    width: min(1080px, 100%);
+    margin: auto 0;
+    width: min(960px, 100%);
     border-radius: var(--radius-card);
     background: var(--bg-surface);
     border: 1px solid var(--border-strong);
@@ -256,26 +297,35 @@ import ProjectMedia from './ProjectMedia.astro';
     overflow: hidden;
   }
 
+  /* Full-width screenshot on top, details below */
   .detail__item {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
   }
   .detail__item[hidden] {
     display: none;
   }
   .detail__media {
-    align-self: stretch;
-    display: grid;
-    align-items: center;
     background: #070a12;
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .detail__body {
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 16px;
-    padding: 56px 48px 48px 40px;
+    gap: 28px;
+    padding: 40px 48px 44px;
+  }
+  .detail__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+  }
+  .detail__intro {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
   .detail__meta {
     font-size: var(--body-s-size);
@@ -295,12 +345,42 @@ import ProjectMedia from './ProjectMedia.astro';
     letter-spacing: var(--body-l-ls);
     color: var(--text-secondary);
   }
-  .detail__decision {
+
+  /* My role / Team / Stack: label above value, hairlines between */
+  .detail__facts {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    margin-top: 8px;
-    padding-top: 20px;
+    margin: 4px 0 0;
+  }
+  .detail__facts > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .detail__facts > div:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .detail__facts dt {
+    font-size: var(--label-size);
+    font-weight: var(--label-wt);
+    line-height: var(--label-lh);
+    color: var(--text-tertiary);
+  }
+  .detail__facts dd {
+    margin: 0;
+    font-size: var(--body-m-size);
+    line-height: var(--body-m-lh);
+    color: var(--text-primary);
+  }
+
+  .detail__decision {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr);
+    gap: 16px;
+    padding-top: 24px;
     border-top: 1px solid var(--border-subtle);
   }
   .detail__decision-label {
@@ -310,6 +390,21 @@ import ProjectMedia from './ProjectMedia.astro';
     font-size: var(--body-m-size);
     line-height: var(--body-m-lh);
     color: var(--text-primary);
+  }
+
+  .detail__links {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .detail__link {
+    gap: 8px;
+    padding: 12px 20px;
+  }
+  .detail__link span {
+    opacity: 0.7;
   }
 
   .detail__close {
@@ -342,8 +437,9 @@ import ProjectMedia from './ProjectMedia.astro';
   }
 
   @media (max-width: 899px) {
-    .detail__item {
+    .detail__head {
       grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
     }
     .detail__body {
       padding: 28px 28px 32px;
@@ -363,8 +459,19 @@ import ProjectMedia from './ProjectMedia.astro';
       letter-spacing: 0;
     }
     .detail__body {
-      gap: 12px;
+      gap: 22px;
       padding: 22px 20px 26px;
+    }
+    .detail__decision {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      padding-top: 20px;
+    }
+    .detail__links {
+      flex-direction: column;
+    }
+    .detail__link {
+      width: 100%;
     }
   }
 

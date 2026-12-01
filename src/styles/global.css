@@ -354,3 +354,11 @@ html.js [data-hero-photo] {
 html.has-modal {
   overflow: hidden;
 }
+
+/* Share-image capture (/?still&og): photo, name and tagline only, so nothing
+   overlaps the photo in the 1200×630 card */
+html.og-capture .hero-ask,
+html.og-capture .nav__pill,
+html.og-capture .nav__cta {
+  visibility: hidden;
+}

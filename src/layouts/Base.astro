@@ -62,7 +62,9 @@ const shareImage = Astro.site ? new URL('/og.jpg', Astro.site).href : '/og.jpg';
       // motion script hasn't started within 4s, show everything as-is.
       (function () {
         var root = document.documentElement;
-        // ?still renders the final frame at once (used to capture the share image)
+        // ?still renders the final frame at once; ?still&og also drops the
+        // Ask Bob pill and nav controls (used to capture the share image)
+        if (/[?&]og\b/.test(location.search)) root.classList.add('og-capture');
         if (/[?&]still\b/.test(location.search)) return;
         root.classList.add('js');
         setTimeout(function () {

@@ -55,12 +55,19 @@ export type Project = {
   meta: string;
   summary: string;
   decision: string;
+  // Detail view only
+  role: string;
+  team?: string;
+  stack: { label: 'Stack' | 'Tools'; items: string[] };
+  links: { label: string; href: string }[]; // external, open in a new tab
 };
 
 export const work = {
   heading: 'Selected work',
   sub: 'Four projects. One decision each.',
   decisionLabel: 'Key decision',
+  roleLabel: 'My role',
+  teamLabel: 'Team',
   openLabel: (title: string) => `Open ${title} details`,
   closeLabel: 'Close details',
   projects: [
@@ -71,6 +78,13 @@ export const work = {
       summary: 'Middleware that stops overloaded trucks before they leave the warehouse.',
       decision:
         'Kept AI out of the live checks, so every blocked truck comes with a reason a person can read.',
+      role: 'Product & scoping, logistics interviews, pitch & deck, demo video',
+      team: 'Team of 5',
+      stack: { label: 'Stack', items: ['React', 'Vite', 'Tailwind', 'Django REST Framework', 'Supabase'] },
+      links: [
+        { label: 'Live demo', href: 'https://veto-gold.vercel.app/dispatch' },
+        { label: 'Code', href: 'https://github.com/6avier/veto' },
+      ],
     },
     {
       slug: 'nanem',
@@ -80,6 +94,12 @@ export const work = {
         'A web app that recommends plants for urban farming, based on local weather and how you grow.',
       decision:
         "Went rule-based instead of machine learning: users can't measure soil nutrients, and existing models were trained on farm crops, not potted plants.",
+      role: "Built the plant catalog module, reviewed the team's pull requests",
+      stack: { label: 'Stack', items: ['Django', 'Perenual API'] },
+      links: [
+        { label: 'Live', href: 'https://jihan-nabiilah-nanem.pws.cs.ui.ac.id' },
+        { label: 'Code', href: 'https://github.com/PBP-C13-25/NANEM' },
+      ],
     },
     {
       slug: 'ngebedah-dunia',
@@ -89,6 +109,9 @@ export const work = {
         'An n8n pipeline that turns a topic into a YouTube Short, narrated in my cloned voice.',
       decision:
         'Automated the grind but kept topic picks and final review in my hands, all run from a control center on my phone.',
+      role: 'Solo',
+      stack: { label: 'Stack', items: ['n8n'] },
+      links: [], // kept low-key: no channel link
     },
     {
       slug: 'ristek-motion',
@@ -97,6 +120,13 @@ export const work = {
       summary: "A company profile and the launch campaign for BikunTracker's live ETA.",
       decision:
         'Opened the BikunTracker spot with the pain of waiting blind for the bus, then showed the features.',
+      role: 'Script, shoot, edit, motion',
+      stack: { label: 'Tools', items: ['After Effects', 'Premiere Pro'] },
+      links: [
+        { label: 'Company Profile', href: 'https://youtu.be/5PF3DAalelE' },
+        { label: 'BikunTracker spot', href: 'https://youtu.be/Cjb-sSc9Cfw' },
+        { label: 'RISTALK bumper', href: 'https://youtu.be/GAuHJhbfEZk' },
+      ],
     },
   ] satisfies Project[],
 };
