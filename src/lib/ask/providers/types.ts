@@ -7,7 +7,16 @@ export type StreamRequest = {
   /** History plus the new question as the last user message */
   messages: ChatMessage[];
   maxOutputTokens: number;
+  /**
+   * How long each attempt may take to produce its first text, in ms: [primary,
+   * fallback]. Once text is flowing there's no cap (the function's maxDuration
+   * is the backstop). A miss counts as "unavailable" and moves to the next.
+   */
+  firstTokenMs: number[];
+  /** Aborts everything (e.g. the visitor went away) */
   signal?: AbortSignal;
+  /** Dev only: attempt indexes to stall on purpose, to test timeouts */
+  simulateSlow?: number[];
 };
 
 /**
@@ -22,5 +31,6 @@ export type Provider = {
   stream(req: StreamRequest): AsyncGenerator<string>;
 };
 
-/** Upstream is busy or down (5xx / 429); the route answers 503. */
+/** Upstream is busy, down or too slow (5xx / 429 / no first token in time);
+ * the route answers 503. */
 export class ProviderUnavailable extends Error {}

@@ -129,6 +129,9 @@ type AskConfig = {
   contactLabel: string;
   contactHref: string;
   typingLabel: string;
+  thinkingLabel: string;
+  thinkingAfterMs: number;
+  retryLabel: string;
   maxLength: number;
 };
 type Turn = { role: 'user' | 'assistant'; text: string };
@@ -195,6 +198,7 @@ function initAskBob(gsap: Gsap, ScrollTrigger: ST) {
     bubble.className = 'ask__bubble';
     bubble.textContent = text;
     log.append(bubble);
+    return bubble;
   }
 
   function addAnswer() {
@@ -208,20 +212,38 @@ function initAskBob(gsap: Gsap, ScrollTrigger: ST) {
     typing.className = 'ask__typing';
     typing.setAttribute('role', 'status');
     typing.setAttribute('aria-label', config.typingLabel);
-    typing.innerHTML = '<i></i><i></i><i></i>';
+    typing.innerHTML = `<i></i><i></i><i></i><span class="ask__thinking" aria-hidden="true">${config.thinkingLabel}</span>`;
     text.append(typing);
     log.append(row);
     scrollLog();
+    // A slow first token shouldn't look frozen: say so, calmly
+    setTimeout(() => {
+      if (!typing.isConnected) return;
+      typing.classList.add('is-slow');
+      typing.setAttribute('aria-label', config.thinkingLabel);
+    }, config.thinkingAfterMs);
     return text;
   }
 
-  function showError(el: HTMLElement, code: keyof AskConfig['errors']) {
+  function showError(el: HTMLElement, code: keyof AskConfig['errors'], retry?: () => void) {
     el.classList.add('is-error');
     el.textContent = `${config.errors[code] ?? config.errors.generic} `;
     const a = document.createElement('a');
     a.href = config.contactHref;
     a.textContent = config.contactLabel;
     el.append(a, '.');
+    if (retry) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn--glass ask__retry';
+      btn.textContent = config.retryLabel;
+      btn.addEventListener('click', () => {
+        if (busy) return;
+        retry();
+        if (hasFinePointer) input.focus({ preventScroll: true });
+      });
+      el.after(btn);
+    }
     scrollLog();
   }
 
@@ -273,12 +295,25 @@ function initAskBob(gsap: Gsap, ScrollTrigger: ST) {
     };
   }
 
-  async function ask(raw: string) {
+  /** Sends a question. `failed` is the answer row of a failed attempt at the
+   * same question (Retry): it's replaced instead of asking again from scratch. */
+  async function ask(raw: string, failed?: { row: Element; bubble: Element }) {
     const question = raw.trim().slice(0, config.maxLength);
     if (!question || busy) return;
-    input.value = '';
-    addQuestion(question);
+    let bubble: Element;
+    if (failed) {
+      failed.row.remove();
+      // Reuse the question bubble if it's still the last thing in the log
+      bubble = failed.bubble.isConnected && log.lastElementChild === failed.bubble
+        ? failed.bubble
+        : addQuestion(question);
+    } else {
+      input.value = '';
+      bubble = addQuestion(question);
+    }
     const answerEl = addAnswer();
+    const row = answerEl.closest('.ask__answer')!;
+    const retry = () => void ask(question, { row, bubble });
     setBusy(true);
 
     try {
@@ -290,10 +325,8 @@ function initAskBob(gsap: Gsap, ScrollTrigger: ST) {
       if (!res.ok || !res.body) {
         const data = await res.json().catch(() => ({}));
         const code = (data as { error?: string }).error;
-        showError(
-          answerEl,
-          code === 'rate_limit' || code === 'busy' || code === 'too_long' ? code : 'generic',
-        );
+        if (code === 'rate_limit' || code === 'too_long') showError(answerEl, code);
+        else showError(answerEl, code === 'busy' ? 'busy' : 'generic', retry);
         return;
       }
       const out = writer(answerEl);
@@ -305,12 +338,12 @@ function initAskBob(gsap: Gsap, ScrollTrigger: ST) {
       }
       const answer = out.end();
       if (!answer) {
-        showError(answerEl, 'generic');
+        showError(answerEl, 'generic', retry);
         return;
       }
       history.push({ role: 'user', text: question }, { role: 'assistant', text: answer });
     } catch {
-      showError(answerEl, 'network');
+      showError(answerEl, 'network', retry);
     } finally {
       setBusy(false);
     }

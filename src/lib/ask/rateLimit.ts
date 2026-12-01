@@ -20,5 +20,13 @@ export function rateLimit(id: string, now = Date.now()) {
   if (hits.size > 5000) {
     for (const [k, v] of hits) if (!v.some((t) => now - t < WINDOW_MS)) hits.delete(k);
   }
-  return { ok: true as const, remaining: LIMIT - recent.length };
+  return { ok: true as const, remaining: LIMIT - recent.length, at: now };
+}
+
+/** Gives a message back when it failed on our side (upstream busy or slow),
+ * so the visitor's retry doesn't count twice. */
+export function refund(id: string, at: number) {
+  const list = hits.get(id);
+  const i = list?.lastIndexOf(at) ?? -1;
+  if (list && i >= 0) list.splice(i, 1);
 }

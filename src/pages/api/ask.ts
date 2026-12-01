@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getProvider, ProviderUnavailable, type ChatMessage } from '../../lib/ask/providers';
-import { rateLimit } from '../../lib/ask/rateLimit';
+import { rateLimit, refund } from '../../lib/ask/rateLimit';
 import { systemPrompt } from '../../lib/ask/prompt';
 
 /**
@@ -16,7 +16,9 @@ const MAX_INPUT = 500; // characters per question
 const MAX_HISTORY = 6; // previous messages sent along (3 exchanges)
 const MAX_HISTORY_TEXT = 1500; // characters per earlier message
 const MAX_OUTPUT_TOKENS = 300;
-const TIMEOUT_MS = 25_000;
+// Time allowed for the first token: primary model, then the fallback. Once
+// text flows there's no cap; maxDuration (astro.config.mjs) is the backstop.
+const FIRST_TOKEN_MS = [12_000, 10_000];
 
 const json = (status: number, data: Record<string, unknown>, headers: HeadersInit = {}) =>
   new Response(JSON.stringify(data), {
@@ -53,6 +55,11 @@ function cleanHistory(raw: unknown): ChatMessage[] {
   return msgs;
 }
 
+function simulated(request: Request) {
+  const mode = request.headers.get('x-ask-simulate');
+  return mode === 'slow-primary' ? [0] : mode === 'slow-both' ? [0, 1] : undefined;
+}
+
 export const POST: APIRoute = async (ctx) => {
   const { request } = ctx;
   let payload: { question?: unknown; history?: unknown };
@@ -66,7 +73,8 @@ export const POST: APIRoute = async (ctx) => {
   if (!question) return json(400, { error: 'empty' });
   if (question.length > MAX_INPUT) return json(413, { error: 'too_long', max: MAX_INPUT });
 
-  const limit = rateLimit(visitorId(request, ctx));
+  const visitor = visitorId(request, ctx);
+  const limit = rateLimit(visitor);
   if (!limit.ok) {
     return json(429, { error: 'rate_limit' }, { 'retry-after': String(limit.retryAfter) });
   }
@@ -76,6 +84,7 @@ export const POST: APIRoute = async (ctx) => {
     provider = getProvider();
   } catch (err) {
     console.error('[ask] config:', (err as Error).message);
+    refund(visitor, limit.at);
     return json(500, { error: 'server' });
   }
 
@@ -87,7 +96,10 @@ export const POST: APIRoute = async (ctx) => {
     system: systemPrompt,
     messages,
     maxOutputTokens: MAX_OUTPUT_TOKENS,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    firstTokenMs: FIRST_TOKEN_MS,
+    // Dev only (stripped from production builds): `x-ask-simulate: slow-primary`
+    // or `slow-both` stalls those attempts to test the timeouts and fallback
+    simulateSlow: import.meta.env.DEV ? simulated(request) : undefined,
   });
 
   // Wait for the first chunk so upstream failures still get a real status
@@ -96,6 +108,8 @@ export const POST: APIRoute = async (ctx) => {
     first = await iterator.next();
   } catch (err) {
     console.error('[ask] provider:', (err as Error).message);
+    // Our failure, not theirs: the retry shouldn't count twice
+    refund(visitor, limit.at);
     return json(err instanceof ProviderUnavailable ? 503 : 500, {
       error: err instanceof ProviderUnavailable ? 'busy' : 'server',
     });

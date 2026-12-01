@@ -12,6 +12,7 @@ const site = 'https://bobbybhaskara.dev';
 // *.vercel.app hosts) are untouched. The Vercel adapter ignores redirects in
 // vercel.json, so the route is added to its build output once it's written.
 const OLD_HOST = 'bobbybhaskara.vercel.app';
+/** @type {import('astro').AstroIntegration} */
 const redirectOldHost = {
   name: 'redirect-old-host',
   hooks: {
@@ -26,7 +27,9 @@ const redirectOldHost = {
           headers: { Location: `${site}/$1` },
           status: 308,
         },
-        ...(config.routes ?? []).filter((r) => !r.has?.some((h) => h.value === OLD_HOST)),
+        ...(config.routes ?? []).filter(
+          (/** @type {{ has?: { value?: string }[] }} */ r) => !r.has?.some((h) => h.value === OLD_HOST),
+        ),
       ];
       fs.writeFileSync(file, JSON.stringify(config, null, 2));
       logger.info(`${OLD_HOST} → ${site} (308)`);
@@ -39,7 +42,10 @@ export default defineConfig({
   // Every page stays prerendered (static). Only /api/ask opts out with
   // `export const prerender = false` and runs as a Vercel function.
   output: 'static',
-  adapter: vercel(),
+  // /api/ask: up to 12s + 10s waiting for a first token (primary, then
+  // fallback), then the answer streams. 60s covers that with room to spare and
+  // is within the Hobby plan limit.
+  adapter: vercel({ maxDuration: 60 }),
   integrations: [redirectOldHost],
   devToolbar: { enabled: false },
   // Ask Bob's server env, read at runtime via astro:env (never inlined)

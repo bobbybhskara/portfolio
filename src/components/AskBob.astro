@@ -7,6 +7,9 @@ const config = JSON.stringify({
   contactLabel: askBob.contactLabel,
   contactHref: askBob.contactHref,
   typingLabel: askBob.typingLabel,
+  thinkingLabel: askBob.thinkingLabel,
+  thinkingAfterMs: askBob.thinkingAfterMs,
+  retryLabel: askBob.retryLabel,
   maxLength: askBob.maxLength,
 });
 ---
@@ -352,6 +355,26 @@ const config = JSON.stringify({
   :global(.ask__typing i:nth-child(3)) {
     animation-delay: 0.3s;
   }
+  /* Slow first token (~4s+): a calm label joins the dots */
+  :global(.ask__typing) {
+    align-items: center;
+  }
+  :global(.ask__thinking) {
+    margin-left: 6px;
+    font-size: var(--body-s-size);
+    line-height: var(--body-s-lh);
+    color: var(--text-tertiary);
+    opacity: 0;
+    transition: opacity 600ms var(--ease-out);
+  }
+  :global(.ask__typing.is-slow .ask__thinking) {
+    opacity: 1;
+  }
+  :global(.ask__retry) {
+    display: flex;
+    margin-top: 12px;
+    padding: 8px 16px;
+  }
   @keyframes ask-typing {
     0%,
     60%,
@@ -370,6 +393,9 @@ const config = JSON.stringify({
     }
     :global(.ask__typing i) {
       opacity: 0.6;
+    }
+    :global(.ask__thinking) {
+      transition-duration: 150ms;
     }
   }
 
