@@ -13,7 +13,8 @@ import { initMotion, lite, reducedMotion, hasFinePointer } from './motion';
  *   1.8–3.4s (8px, 1.6s)
  * Scroll: BOB 0.6×, photo 1×, glow + streaks 0.3×; BOB scales 1→0.9, fades
  * Cursor: core glow follows ±30px and drifts on a 12s loop
- * Nav:    pill gains a border after 80px of scroll
+ * Nav:    past the hero it hides on scroll down and returns on scroll up
+ *         (wordmark stays hidden, pill turns solid); always shown at the top
  */
 export function initHero() {
   const hero = document.querySelector<HTMLElement>('[data-hero]');
@@ -112,14 +113,8 @@ export function initHero() {
     requestAnimationFrame(playLoad),
   );
 
-  /* ---------- Nav border after 80px ---------- */
-  if (nav) {
-    ScrollTrigger.create({
-      start: 80,
-      end: 'max',
-      onToggle: (self) => nav.classList.toggle('is-scrolled', self.isActive),
-    });
-  }
+  /* ---------- Nav: hide on scroll down, show on scroll up ---------- */
+  if (nav) initNavScroll(nav, hero);
 
   if (lite) return;
 
@@ -179,4 +174,41 @@ export function initHeroAsk() {
       form.requestSubmit();
     });
   });
+}
+
+/* ---------- Nav visibility on scroll ----------
+   Within the hero the nav is always shown. Past it, scrolling down 8px+
+   hides it and scrolling up 8px+ brings it back (the pill only; the wordmark
+   returns at the top). Keyboard focus inside the nav, or an open mobile menu,
+   always shows it. Reduced motion: same states, no slide (CSS). */
+function initNavScroll(nav: HTMLElement, hero: HTMLElement) {
+  const THRESHOLD = 8;
+  const menuToggle = nav.querySelector<HTMLElement>('[data-menu-toggle]');
+  let lastY = window.scrollY;
+
+  // Scroll events already fire at most once per frame, and this is cheap
+  const update = () => {
+    const y = window.scrollY;
+    const past = y > hero.offsetHeight - nav.offsetHeight;
+    nav.classList.toggle('is-scrolled', past);
+    // Keyboard focus only: a mouse click leaves focus on the link, which
+    // shouldn't pin the nav open
+    const pinned = !!nav.querySelector(':focus-visible');
+    const menuOpen = menuToggle?.getAttribute('aria-expanded') === 'true';
+    if (!past || pinned || menuOpen) {
+      nav.classList.remove('is-hidden');
+      lastY = y;
+      return;
+    }
+    const dy = y - lastY;
+    if (Math.abs(dy) < THRESHOLD) return; // accumulate until it's a real scroll
+    nav.classList.toggle('is-hidden', dy > 0);
+    lastY = y;
+  };
+
+  window.addEventListener('scroll', update, { passive: true });
+  nav.addEventListener('focusin', () => {
+    if (nav.querySelector(':focus-visible')) nav.classList.remove('is-hidden');
+  });
+  update();
 }
