@@ -74,8 +74,8 @@ Film grain: a subtle fixed noise overlay over the whole page (`public/images/gra
 - `public/clips/<slug>.mp4`: muted loops; `src/assets/clips/<slug>.jpg`: their posters (AVIF/WebP), for `ristek-company-profile`, `bikuntracker-spot`, `ristalk-bumper`. Posters and loops are dimmed to brightness 0.92. The Company Profile loop is rotated to open on the bus-stop shot (its poster frame), so it doesn't start on the white chat screen.
 - `public/og.jpg`: 1200×630 share image, a capture of the hero with only the name, tagline, "BOB" and photo (nothing overlaps the photo). Recapture with headless Chrome at 1200×630 from `/?still&og`: `?still` renders the final hero frame without the load animation, `og` hides the Ask Bob pill/chips and the nav pill/CTA.
 - `public/favicon.svg`.
-- Only referenced files are kept: optimized images live in `src/assets/`, `public/` holds just the grain, the clip loops, the share image and the favicon.
-- The CV PDF is not ready yet (see Placeholders).
+- Only referenced files are kept: optimized images live in `src/assets/`, `public/` holds just the grain, the clip loops, the share image, the CV and the favicon.
+- `public/cv.pdf`: the CV, linked from Contact.
 
 ## Page structure and copy (single page)
 1. **Nav** — left: "Bobby Bhaskara". Center: glass pill with links Work, About, Motion, Ask Bob. Right: white pill button "Contact Bob".
@@ -107,7 +107,7 @@ Film grain: a subtle fixed noise overlay over the whole page (`public/images/gra
 Put all project, experience, and link content in one data file (e.g. `src/data/content.ts`) so it can be swapped without touching components.
 
 ## Placeholders
-- CV: the CV link is hidden until `public/cv.pdf` exists (Contact.astro checks at build time), so it never links to a 404.
+- None right now. The CV link is still guarded: Contact.astro hides it at build time if `public/cv.pdf` is ever removed, so it never links to a 404.
 
 ## Motion spec (from Figma page "03 Notes")
 Default easing power3.out. Respect `prefers-reduced-motion`: everything becomes instant or a 150 ms fade, no parallax/scrub.
