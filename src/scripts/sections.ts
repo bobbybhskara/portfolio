@@ -10,7 +10,7 @@ export function initSections() {
   initReveals(gsap, ScrollTrigger);
   initStatement(gsap);
   initWorkCards(gsap, ScrollTrigger);
-  initAskMock(gsap, ScrollTrigger);
+  initAskBob(gsap, ScrollTrigger);
   initClips();
   initMagnetic(gsap);
   initLapTimer();
@@ -118,27 +118,46 @@ function initWorkCards(gsap: Gsap, ScrollTrigger: ST) {
   });
 }
 
-/* ---------- Ask Bob (static mock until Phase 4) ---------- */
-function initAskMock(gsap: Gsap, ScrollTrigger: ST) {
-  const form = document.querySelector<HTMLFormElement>('[data-ask-form]');
-  const input = document.querySelector<HTMLInputElement>('[data-ask-input]');
-  const note = document.querySelector<HTMLElement>('[data-ask-note]');
-  const answer = document.querySelector<HTMLElement>('[data-stream]');
-  const askSection = document.getElementById('ask');
+/* ---------- Ask Bob: streamed answers from /api/ask ----------
+   The example exchange is the resting state. The first question clears it and
+   the real conversation takes over the card. Replies stream in as they're
+   generated (words fade in; instant under reduced motion). The log is
+   aria-busy while an answer is streaming, so screen readers read it once,
+   complete. */
+type AskConfig = {
+  errors: Record<'rate_limit' | 'busy' | 'network' | 'too_long' | 'generic', string>;
+  contactLabel: string;
+  contactHref: string;
+  typingLabel: string;
+  maxLength: number;
+};
+type Turn = { role: 'user' | 'assistant'; text: string };
+const HISTORY_SENT = 6;
+
+function initAskBob(gsap: Gsap, ScrollTrigger: ST) {
+  const sectionEl = document.getElementById('ask');
+  const formEl = document.querySelector<HTMLFormElement>('[data-ask-form]');
+  const inputEl = document.querySelector<HTMLInputElement>('[data-ask-input]');
+  const logEl = document.querySelector<HTMLElement>('[data-ask-log]');
+  if (!sectionEl || !formEl || !inputEl || !logEl) return;
+  const [section, form, input, log] = [sectionEl, formEl, inputEl, logEl];
+  const send = document.querySelector<HTMLButtonElement>('[data-ask-send]');
+  const exampleAnswer = document.querySelector<HTMLElement>('[data-stream]');
+  const config = JSON.parse(section.dataset.askConfig ?? '{}') as AskConfig;
 
   // Example answer streams in word by word (~30ms/word) the first time it's seen
-  if (answer && !lite) {
-    const words = answer.textContent?.trim().split(/\s+/) ?? [];
-    answer.textContent = '';
+  if (exampleAnswer && !lite) {
+    const words = exampleAnswer.textContent?.trim().split(/\s+/) ?? [];
+    exampleAnswer.textContent = '';
     const spans = words.map((w, i) => {
       const s = document.createElement('span');
       s.textContent = w;
-      answer.append(s, i < words.length - 1 ? ' ' : '');
+      exampleAnswer.append(s, i < words.length - 1 ? ' ' : '');
       return s;
     });
     gsap.set(spans, { opacity: 0 });
     ScrollTrigger.create({
-      trigger: answer,
+      trigger: exampleAnswer,
       start: 'top 80%',
       once: true,
       onEnter: () =>
@@ -147,7 +166,7 @@ function initAskMock(gsap: Gsap, ScrollTrigger: ST) {
   }
 
   // Shorter placeholder on narrow screens so it isn't cut off
-  if (input?.dataset.placeholderShort) {
+  if (input.dataset.placeholderShort) {
     const full = input.placeholder;
     const short = input.dataset.placeholderShort;
     const mq = window.matchMedia('(max-width: 767px)');
@@ -156,28 +175,174 @@ function initAskMock(gsap: Gsap, ScrollTrigger: ST) {
     mq.addEventListener('change', apply);
   }
 
-  // Chips fill the input (sending comes with the real endpoint in Phase 4)
-  document.querySelectorAll<HTMLButtonElement>('#ask [data-suggestion]').forEach((chip) => {
+  const history: Turn[] = [];
+  let busy = false;
+
+  const setBusy = (on: boolean) => {
+    busy = on;
+    form.classList.toggle('is-live', on);
+    log.setAttribute('aria-busy', String(on));
+    if (send) send.disabled = on;
+  };
+
+  const scrollLog = () => {
+    log.scrollTop = log.scrollHeight;
+  };
+
+  function addQuestion(text: string) {
+    log.querySelectorAll('[data-ask-example]').forEach((el) => el.remove());
+    const bubble = document.createElement('p');
+    bubble.className = 'ask__bubble';
+    bubble.textContent = text;
+    log.append(bubble);
+  }
+
+  function addAnswer() {
+    const row = document.createElement('div');
+    row.className = 'ask__answer';
+    row.innerHTML =
+      '<span class="ask__avatar" aria-hidden="true"></span>' +
+      '<div class="ask__answer-body"><p class="ask__answer-text"></p></div>';
+    const text = row.querySelector<HTMLElement>('.ask__answer-text')!;
+    const typing = document.createElement('span');
+    typing.className = 'ask__typing';
+    typing.setAttribute('role', 'status');
+    typing.setAttribute('aria-label', config.typingLabel);
+    typing.innerHTML = '<i></i><i></i><i></i>';
+    text.append(typing);
+    log.append(row);
+    scrollLog();
+    return text;
+  }
+
+  function showError(el: HTMLElement, code: keyof AskConfig['errors']) {
+    el.classList.add('is-error');
+    el.textContent = `${config.errors[code] ?? config.errors.generic} `;
+    const a = document.createElement('a');
+    a.href = config.contactHref;
+    a.textContent = config.contactLabel;
+    el.append(a, '.');
+    scrollLog();
+  }
+
+  /** Writes streamed text into `el`, a word at a time, without layout jumps. */
+  function writer(el: HTMLElement) {
+    let shown = '';
+    let pending = '';
+    let raf = 0;
+    const flush = () => {
+      raf = 0;
+      // Release whole words only; keep a trailing partial word for later
+      const cut = pending.search(/\s\S*$/);
+      const ready = cut >= 0 ? pending.slice(0, cut + 1) : '';
+      if (!ready) return;
+      pending = pending.slice(ready.length);
+      emit(ready);
+    };
+    const emit = (chunk: string) => {
+      shown += chunk;
+      if (lite) {
+        el.textContent = shown;
+      } else {
+        for (const part of chunk.split(/(\s+)/)) {
+          if (!part) continue;
+          if (/^\s+$/.test(part)) el.append(part);
+          else {
+            const w = document.createElement('span');
+            w.className = 'ask__word';
+            w.textContent = part;
+            el.append(w);
+          }
+        }
+      }
+      scrollLog();
+    };
+    return {
+      push(text: string) {
+        el.querySelector('.ask__typing')?.remove();
+        pending += text;
+        if (!raf) raf = requestAnimationFrame(flush);
+      },
+      end() {
+        if (raf) cancelAnimationFrame(raf);
+        el.querySelector('.ask__typing')?.remove();
+        if (pending) emit(pending);
+        pending = '';
+        return shown.trim();
+      },
+    };
+  }
+
+  async function ask(raw: string) {
+    const question = raw.trim().slice(0, config.maxLength);
+    if (!question || busy) return;
+    input.value = '';
+    addQuestion(question);
+    const answerEl = addAnswer();
+    setBusy(true);
+
+    try {
+      const res = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ question, history: history.slice(-HISTORY_SENT) }),
+      });
+      if (!res.ok || !res.body) {
+        const data = await res.json().catch(() => ({}));
+        const code = (data as { error?: string }).error;
+        showError(
+          answerEl,
+          code === 'rate_limit' || code === 'busy' || code === 'too_long' ? code : 'generic',
+        );
+        return;
+      }
+      const out = writer(answerEl);
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        out.push(value);
+      }
+      const answer = out.end();
+      if (!answer) {
+        showError(answerEl, 'generic');
+        return;
+      }
+      history.push({ role: 'user', text: question }, { role: 'assistant', text: answer });
+    } catch {
+      showError(answerEl, 'network');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    void ask(input.value);
+  });
+
+  // Chips fill the input and send
+  section.querySelectorAll<HTMLButtonElement>('[data-suggestion]').forEach((chip) => {
     chip.addEventListener('click', () => {
-      if (!input) return;
-      input.value = chip.dataset.suggestion ?? '';
-      input.focus();
+      if (busy) return;
+      void ask(chip.dataset.suggestion ?? '');
+      // Keep focus nearby for keyboard users; don't pop the keyboard on phones
+      if (hasFinePointer) input.focus({ preventScroll: true });
     });
   });
 
-  form?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (note) note.hidden = false;
-  });
-
-  // Hero pill: carry the question down to the Ask Bob section
+  // Hero pill and its chips: carry the question down here and send it
   const heroForm = document.querySelector<HTMLFormElement>('[data-hero-ask]');
   heroForm?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const q = heroForm.querySelector('input')?.value.trim() ?? '';
-    if (input && q) input.value = q;
-    scrollToEl(askSection);
-    input?.focus({ preventScroll: true });
+    const heroInput = heroForm.querySelector('input');
+    const q = heroInput?.value.trim() ?? '';
+    scrollToEl(section);
+    if (hasFinePointer || !q) input.focus({ preventScroll: true });
+    if (q) {
+      if (heroInput) heroInput.value = '';
+      void ask(q);
+    }
   });
 }
 

@@ -166,7 +166,8 @@ export function initHero() {
   }
 }
 
-/* ---------- Ask Bob (hero) — static mock until Phase 4 ---------- */
+/* ---------- Ask Bob (hero): chips fill the pill and send it; the submit
+   handler in sections.ts carries the question to the Ask Bob section ---------- */
 export function initHeroAsk() {
   const form = document.querySelector<HTMLFormElement>('[data-hero-ask]');
   const input = form?.querySelector<HTMLInputElement>('input');
@@ -175,7 +176,7 @@ export function initHeroAsk() {
   form.querySelectorAll<HTMLButtonElement>('[data-suggestion]').forEach((chip) => {
     chip.addEventListener('click', () => {
       input.value = chip.dataset.suggestion ?? '';
-      input.focus();
+      form.requestSubmit();
     });
   });
 }

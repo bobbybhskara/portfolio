@@ -150,6 +150,8 @@ const streakStyle = ([x, y, w, h, blur, a]: Streak, i: number, cx: number) =>
           name="q"
           type="text"
           autocomplete="off"
+          enterkeyhint="send"
+          maxlength="500"
           placeholder={hero.ask.placeholder}
         />
         <button class="hero-ask__send" type="submit" aria-label={hero.ask.sendLabel}>
