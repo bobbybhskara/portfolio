@@ -12,9 +12,8 @@ interface Props {
 
 const { title = site.title, description = site.description } = Astro.props;
 const photo = await heroImage();
-// Share cards need absolute URLs: `site` comes from astro.config.mjs (Vercel's
-// production domain at build time). Without it (local builds) the canonical
-// link is left out and the image path stays relative.
+// Share cards need absolute URLs: `site` (https://bobbybhaskara.dev) comes
+// from astro.config.mjs.
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
 const shareImage = Astro.site ? new URL('/og.jpg', Astro.site).href : '/og.jpg';
 ---

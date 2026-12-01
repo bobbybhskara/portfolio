@@ -15,7 +15,7 @@ Personal portfolio for Muhammad Eshan Bobby Bhaskara ("Bobby" on the site; "Bob"
 - GSAP + ScrollTrigger for animation, Lenis for smooth scroll.
 - Plain CSS with CSS custom properties for tokens (Tailwind is fine only if it maps 1:1 to the tokens below).
 - Font: Geist (npm `geist` or `@fontsource-variable/geist`). One family for everything.
-- Deploy: Vercel, on the free `*.vercel.app` domain for now.
+- Deploy: Vercel at https://bobbybhaskara.dev (`site` in `astro.config.mjs`; www redirects to it). `vercel.json` permanently redirects the old `bobbybhaskara.vercel.app` host to the same path on the new domain (host-matched, so preview deployments are untouched). `public/robots.txt` and `public/sitemap.xml` use the same domain.
 - Ask Bob: one Vercel function (`/api/ask`) calling an LLM API, via `@astrojs/vercel`. Every page stays prerendered; only `src/pages/api/ask.ts` has `prerender = false`. Text only for v1 (no voice). See "Ask Bob" below.
 
 ## Figma
@@ -74,7 +74,7 @@ Film grain: a subtle fixed noise overlay over the whole page (`public/images/gra
 - `public/clips/<slug>.mp4`: muted loops; `src/assets/clips/<slug>.jpg`: their posters (AVIF/WebP), for `ristek-company-profile`, `bikuntracker-spot`, `ristalk-bumper`. Posters and loops are dimmed to brightness 0.92. The Company Profile loop is rotated to open on the bus-stop shot (its poster frame), so it doesn't start on the white chat screen.
 - `public/og.jpg`: 1200×630 share image, a capture of the hero with only the name, tagline, "BOB" and photo (nothing overlaps the photo). Recapture with headless Chrome at 1200×630 from `/?still&og`: `?still` renders the final hero frame without the load animation, `og` hides the Ask Bob pill/chips and the nav pill/CTA.
 - `public/favicon.svg`.
-- Only referenced files are kept: optimized images live in `src/assets/`, `public/` holds just the grain, the clip loops, the share image, the CV and the favicon.
+- Only referenced files are kept: optimized images live in `src/assets/`, `public/` holds just the grain, the clip loops, the share image, the CV, the favicon, robots.txt and sitemap.xml.
 - `public/cv.pdf`: the CV, linked from Contact.
 
 ## Page structure and copy (single page)
@@ -145,4 +145,4 @@ Default easing power3.out. Respect `prefers-reduced-motion`: everything becomes 
 2. Statement, Selected work, About, Motion, Contact, Footer + mobile layouts + remaining animations.
 3. Polish: signature transition, hover states, reduced motion, performance, accessibility pass.
 4. Ask Bob: serverless endpoint, knowledge file, streaming answers, rate limit, refuses off-topic questions. (Done.)
-5. Deploy to Vercel.
+5. Deploy to Vercel. (Done: https://bobbybhaskara.dev.)

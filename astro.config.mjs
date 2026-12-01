@@ -1,12 +1,38 @@
 // @ts-check
 import { defineConfig, envField } from 'astro/config';
 import vercel from '@astrojs/vercel';
+import fs from 'node:fs';
 
-// Absolute URLs for share cards and the canonical link. On Vercel the
-// production domain is provided at build time; SITE_URL overrides it (e.g.
-// once a custom domain is added).
-const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-const site = process.env.SITE_URL ?? (vercelHost ? `https://${vercelHost}` : undefined);
+// Absolute URLs for the canonical link, share cards and sitemap. Fixed to the
+// custom domain so preview deployments also point at production.
+const site = 'https://bobbybhaskara.dev';
+
+// The old *.vercel.app address forwards permanently to the same path on the
+// custom domain. Matched on the exact host, so preview deployments (their own
+// *.vercel.app hosts) are untouched. The Vercel adapter ignores redirects in
+// vercel.json, so the route is added to its build output once it's written.
+const OLD_HOST = 'bobbybhaskara.vercel.app';
+const redirectOldHost = {
+  name: 'redirect-old-host',
+  hooks: {
+    'astro:build:done': ({ logger }) => {
+      const file = new URL('./.vercel/output/config.json', import.meta.url);
+      if (!fs.existsSync(file)) return; // not a Vercel build
+      const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+      config.routes = [
+        {
+          src: '^/(.*)$',
+          has: [{ type: 'host', value: OLD_HOST }],
+          headers: { Location: `${site}/$1` },
+          status: 308,
+        },
+        ...(config.routes ?? []).filter((r) => !r.has?.some((h) => h.value === OLD_HOST)),
+      ];
+      fs.writeFileSync(file, JSON.stringify(config, null, 2));
+      logger.info(`${OLD_HOST} → ${site} (308)`);
+    },
+  },
+};
 
 export default defineConfig({
   site,
@@ -14,6 +40,7 @@ export default defineConfig({
   // `export const prerender = false` and runs as a Vercel function.
   output: 'static',
   adapter: vercel(),
+  integrations: [redirectOldHost],
   devToolbar: { enabled: false },
   // Ask Bob's server env, read at runtime via astro:env (never inlined)
   env: {
