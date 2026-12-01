@@ -106,21 +106,32 @@ const clips = motion.clips.map((c, i) => ({
     padding: 56px 0 104px;
   }
 
-  /* 852 / 404 columns at 1440; large clip spans both rows of the right column */
+  /* 852 / 404 columns at 1440. The right column sets the two row heights
+     (16:9 media + caption each); the large clip spans both rows and
+     stretches, so its top meets the first right clip's top and its caption
+     sits on the same line as the bottom-right caption. Its video fills the
+     stretched frame with object-fit: cover. */
   .motion__grid {
     list-style: none;
     padding: 0;
     margin-top: 56px;
     display: grid;
     grid-template-columns: minmax(0, 852fr) minmax(0, 404fr);
+    grid-template-rows: auto auto;
     gap: 24px;
-    align-items: start;
+    align-items: stretch;
+  }
+  .clip {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
   .clip--large {
-    grid-row: span 2;
+    grid-row: 1 / span 2;
   }
 
   .clip__link {
+    flex: 1;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -135,6 +146,12 @@ const clips = motion.clips.map((c, i) => ({
     border-radius: 20px;
     background: var(--bg-elevated);
     transition: transform 400ms var(--ease-out);
+  }
+  /* Large clip: height comes from the grid, not its own aspect ratio */
+  .clip--large .clip__media {
+    flex: 1;
+    aspect-ratio: auto;
+    min-height: 0;
   }
   .clip__link:hover .clip__media {
     transform: translateY(-4px);
@@ -213,6 +230,7 @@ const clips = motion.clips.map((c, i) => ({
   }
 
   .clip__caption {
+    flex: none;
     display: flex;
     justify-content: space-between;
     align-items: baseline;
@@ -241,8 +259,15 @@ const clips = motion.clips.map((c, i) => ({
       margin-top: 24px;
       grid-template-columns: minmax(0, 1fr);
     }
+    .motion__grid {
+      grid-template-rows: none;
+    }
     .clip--large {
       grid-row: auto;
+    }
+    .clip--large .clip__media {
+      flex: none;
+      aspect-ratio: 16 / 9;
     }
     .clip__link {
       gap: 10px;
